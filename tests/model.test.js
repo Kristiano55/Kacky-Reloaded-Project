@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaps, filterMaps, latestRuns, clipFor, playerSummary, runnerBoard } from '../js/model.js';
+import { buildMaps, filterMaps, latestRuns, clipFor, playerSummary, runnerBoard, savedPct, topBySaved } from '../js/model.js';
 
 const raw = {
   maps: [
@@ -60,4 +60,17 @@ test('playerSummary and runnerBoard', () => {
   assert.deepEqual(s.perEdition, [{ e: 1, n: 1 }, { e: 2, n: 1 }]);
   assert.deepEqual(playerSummary(maps, 'Arne').wrs.map((m) => m.id), [1, 76]);
   assert.deepEqual(runnerBoard(maps).map((r) => r.n), ['Elliott']);
+});
+
+test('topBySaved ranks by saved % and filters by category', () => {
+  const ms = [
+    { id: 1, cut: '', best: { t: 75 }, wr: { t: 100 }, gap: -25 },
+    { id: 2, cut: 'Uber', best: { t: 50 }, wr: { t: 100 }, gap: -50 },
+    { id: 3, cut: '', best: null, wr: { t: 100 }, gap: null },
+  ];
+  assert.equal(savedPct(ms[0]), 0.25);
+  assert.equal(savedPct(ms[2]), null);
+  assert.deepEqual(topBySaved(ms).map((m) => m.id), [2, 1]);
+  assert.deepEqual(topBySaved(ms, '').map((m) => m.id), [1]);
+  assert.deepEqual(topBySaved(ms, 'Uber').map((m) => m.id), [2]);
 });

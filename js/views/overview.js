@@ -2,6 +2,7 @@
 import { fmt } from '../format.js';
 import { EDITIONS } from '../model.js';
 import { $, store, state, edColor } from '../store.js';
+import { meter } from '../html.js';
 
 export function renderHeader() {
   const maps = store.maps;
@@ -18,7 +19,7 @@ export function renderHeader() {
   $('#progress').innerHTML = EDITIONS.map((e) => {
     const ms = maps.filter((m) => m.ed === e), d = ms.filter((m) => m.best).length;
     return `<button class="pg" data-action="edition" data-ed="${e}" style="--c:${edColor(e)}"><h4>KR${e}<small>${d}/${ms.length}</small></h4>
-      <div class="meter"><i style="width:${ms.length ? (d / ms.length) * 100 : 0}%"></i></div></button>`;
+      ${meter(ms.length ? d / ms.length : 0, `KR${e} TAS progress`, { pct: true, text: `${d} of ${ms.length} maps` })}</button>`;
   }).join('');
 
   $('#eds').innerHTML = [0, ...EDITIONS].map((e) =>

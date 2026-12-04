@@ -42,6 +42,7 @@ export function render() {
   $('#videosView').hidden = view !== 'videos';
   $('#grid').hidden = view !== 'maps';
   $('#latest').hidden = view !== 'maps';
+  $('#progress').hidden = view === 'stats' && !state.ed; // the main menu has its own Progress panel
   $('.tools').style.visibility = view === 'maps' ? '' : 'hidden';
   if (view === 'stats') { $('#empty').hidden = true; renderStats(); return; }
   if (view === 'videos') { $('#empty').hidden = true; renderVideos(); return; }
@@ -69,6 +70,7 @@ const actions = {
   latest: (el) => selectLatest(+el.dataset.id),
   edition: (el) => update({ ed: +el.dataset.ed, view: 'maps' }),
   copy: (el) => navigator.clipboard.writeText(el.dataset.text).then(() => flash(el)),
+  top: (el) => { state.top = el.dataset.cut === '*' ? null : el.dataset.cut; renderStats(); },
   close: () => $('#modal').close(),
   back: () => history.back(),
 };
@@ -83,8 +85,13 @@ document.addEventListener('click', (e) => {
 function wireControls() {
   $('#eds').addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (b) update({ ed: +b.dataset.ed }); });
   $('#views').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) update({ view: b.dataset.view }, { scroll: true }); });
-  let typing;
-  $('#q').addEventListener('input', (e) => { state.q = e.target.value.toLowerCase(); render(); clearTimeout(typing); typing = setTimeout(writeUrl, 400); });
+  let typing, drawing;
+  // Redraw once typing pauses (525 cards per render), update the URL a bit later.
+  $('#q').addEventListener('input', (e) => {
+    state.q = e.target.value.toLowerCase();
+    clearTimeout(drawing); drawing = setTimeout(render, 120);
+    clearTimeout(typing); typing = setTimeout(writeUrl, 400);
+  });
   $('#filter').addEventListener('change', (e) => update({ filter: e.target.value }));
   $('#sort').addEventListener('change', (e) => update({ sort: e.target.value }));
   $('#modal').addEventListener('close', onPageClosed);

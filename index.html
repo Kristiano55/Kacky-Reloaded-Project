@@ -11,9 +11,16 @@
 <link rel="stylesheet" href="style.css?v=dev">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080c'/%3E%3Cpath d='M9 7h4v7l6-7h5l-7 8 7 10h-5l-5-7-1 1v6H9z' fill='%23c6ff3d'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#07080c">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kacky Reloaded · TAS Project">
+<meta property="og:title" content="Kacky Reloaded · TAS Project">
+<meta property="og:description" content="Every Kacky Reloaded map (KR1–KR7): live world records from Trackmania.io against the best TAS runs from TMTAS Exchange.">
+<meta property="og:image" content="https://kristiano55.github.io/Kacky-Reloaded-Project/thumbs/1.webp">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-<div class="grain"></div>
+<a class="skip" href="#main">Skip to maps</a>
+<div class="grain" aria-hidden="true"></div>
 
 <header class="hero">
   <div class="wrap">
@@ -28,13 +35,13 @@
   </div>
 </header>
 
-<nav class="bar">
+<nav class="bar" aria-label="Maps filters">
   <div class="wrap bar-in">
-    <div class="eds" id="eds"></div>
-    <div class="parts" id="views"><button class="chip on" data-view="maps">Maps</button><button class="chip" data-view="stats">Stats</button><button class="chip" data-view="videos">Videos</button></div>
+    <div class="eds" id="eds" role="group" aria-label="Edition"></div>
+    <div class="parts" id="views" role="group" aria-label="View"><button class="chip on" data-view="maps">Maps</button><button class="chip" data-view="stats">Stats</button><button class="chip" data-view="videos">Videos</button></div>
     <div class="tools">
-      <input id="q" type="search" placeholder="Search #, name, author, runner…" autocomplete="off">
-      <select id="filter">
+      <input id="q" type="search" aria-label="Search maps" placeholder="Search #, name, author, runner…" autocomplete="off">
+      <select id="filter" aria-label="Filter maps">
         <option value="all">All maps</option>
         <option value="tas">Has TAS</option>
         <option value="none">No TAS yet</option>
@@ -42,7 +49,7 @@
         <option value="Uber">Ubers</option>
         <option value="Noseboost">Noseboosts</option>
       </select>
-      <select id="sort">
+      <select id="sort" aria-label="Sort maps">
         <option value="id">Map #</option>
         <option value="gap">Biggest TAS gain</option>
         <option value="wr">WR time</option>
@@ -52,16 +59,16 @@
   </div>
 </nav>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <section class="latest" id="latest"></section>
   <div class="progress" id="progress"></div>
   <div class="grid" id="grid"></div>
-  <p class="empty" id="empty" hidden>No maps match.</p>
+  <p class="empty" id="empty" role="status" hidden>No maps match.</p>
   <section id="statsView" hidden></section>
   <section id="videosView" hidden></section>
 </main>
 
-<dialog id="modal">
+<dialog id="modal" aria-label="Details">
   <div class="m-in" id="m-body"></div>
 </dialog>
 

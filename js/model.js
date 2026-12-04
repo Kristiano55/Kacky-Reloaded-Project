@@ -75,3 +75,15 @@ export function runnerBoard(maps) {
   return Object.entries(by).map(([n, ms]) => ({ n, ms, saved: ms.reduce((s, m) => s + (m.gap ?? 0), 0) }))
     .sort((a, b) => b.ms.length - a.ms.length || a.saved - b.saved);
 }
+
+/** Share of the WR the TAS saves (0.25 = 25% faster); null without both times. */
+export const savedPct = (m) => (m.best && m.wr?.t ? -m.gap / m.wr.t : null);
+
+/** Main-menu categories: '' (no cut) plus CUTS. */
+export const CATEGORIES = [['', 'No cut'], ...CUTS.map((k) => [k, k])];
+
+/** Fastest-improvement TASes by saved %, optionally one category (`cut`: undefined = all, '' = no cut). */
+export function topBySaved(maps, cut, n = 10) {
+  return maps.filter((m) => savedPct(m) != null && (cut === undefined || m.cut === cut))
+    .sort((a, b) => savedPct(b) - savedPct(a)).slice(0, n);
+}

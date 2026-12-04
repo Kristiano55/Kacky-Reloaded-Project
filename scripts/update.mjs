@@ -142,7 +142,13 @@ const BUDGET = Number(process.env.WR_BUDGET_MIN || 10) * 60_000;
 const wr = await readJson('data/wr.json', {});
 const checked = await readJson('.state/wr_checked.json', Object.fromEntries(Object.entries(wr).map(([u, w]) => [u, w.c || 0])));
 for (const w of Object.values(wr)) delete w.c;
-const queue = maps.slice().sort((a, b) => (checked[a.uid] || 0) - (checked[b.uid] || 0));
+// Maps whose WR moved in the last 30 days are checked every run; the rest take turns, oldest check first,
+// WR_PER_RUN maps per run (default 130: every map at least every ~2 h at two runs an hour).
+const PER_RUN = Number(process.env.WR_PER_RUN || 130);
+const hotSince = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+const hot = (m) => (wr[m.uid]?.date || '') >= hotSince;
+const hotMaps = maps.filter(hot);
+const queue = [...hotMaps, ...maps.filter((m) => !hot(m)).sort((a, b) => (checked[a.uid] || 0) - (checked[b.uid] || 0)).slice(0, PER_RUN)];
 const t0 = Date.now();
 let nChecked = 0;
 for (const m of queue) {
@@ -158,5 +164,5 @@ for (const m of queue) {
 }
 await writeFile('data/wr.json', JSON.stringify(wr));
 await writeFile('.state/wr_checked.json', JSON.stringify(checked));
-console.log(`WR: refreshed ${nChecked}/${maps.length} (oldest first) in ${Math.round((Date.now() - t0) / 1000)}s`);
+console.log(`WR: refreshed ${nChecked}/${maps.length} (${hotMaps.length} recently changed + ${queue.length - hotMaps.length} oldest) in ${Math.round((Date.now() - t0) / 1000)}s`);
 

@@ -2,7 +2,7 @@
 
 A live TAS tracker for **Kacky Reloaded** (Trackmania 2020): all 525 maps from KR1 (1/3) to KR7 (3/3).
 
-- **Human world records** come from [Trackmania.io](https://trackmania.io/#/clubs/3074) (the KACKY club campaigns)
+- **Human world records** come from [Trackmania.io](https://trackmania.io/#/clubs/3074) (the KACKY club campaigns): maps whose WR changed in the last 30 days every run, the rest 130 per run, oldest check first (`WR_PER_RUN`)
 - **TAS runs** come from [TMTAS Exchange](https://tmtas.exchange): 1 request per refresh lists new uploads; only maps with new uploads are re-fetched (full sweep once a day)
 - **Inputs:** every run's inputs are extracted from its replay (with [GBX.NET](https://github.com/BigBang1112/gbx-net)) into `data/inputs/<replayId>.txt`, in the same TM2020 format as the TMTAS Input Extractor (`<ms> accel 1`, `<ms> steer -52`, …). On the site: open a map → **⌨ Inputs** → Copy.
 
@@ -57,7 +57,7 @@ npm run check          # syntax-check every JS file
 npm run lint           # ESLint (no install needed)
 npm run bundle         # build the production site into _site/ (what gets deployed)
 npm run serve          # serve the site locally, open http://localhost:3000
-npm run update         # refresh WRs + TAS runs (Trackmania.io is rate-limited: ~10 min)
+npm run update         # refresh WRs + TAS runs (Trackmania.io is rate-limited: ~3–4 min)
 npm run sync-sheet     # read tags/videos from the Google Sheet
 npm run build          # build share pages and sheet feeds
 ```

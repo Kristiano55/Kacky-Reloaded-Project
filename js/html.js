@@ -5,6 +5,12 @@ import { esc } from './format.js';
 import { embed } from './embed.js';
 import { edColor, mapById } from './store.js';
 
+/** Progress bar screen readers can read; `fraction` is 0..1. `pct` shows the % next to the bar. */
+export const meter = (fraction, label, { pct = false, text } = {}) => {
+  const p = Math.round(fraction * 1000) / 10;
+  return `<div class="meter-row"><div class="meter" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"${text ? ` aria-valuetext="${esc(text)}"` : ''}><i style="width:${p}%"></i></div>${pct ? `<span class="meter-pct">${p}%</span>` : ''}</div>`;
+};
+
 /** Link to a player profile. */
 export const playerLink = (n) => (n ? `<a class="plink" href="#player-${encodeURIComponent(n)}" data-player="${esc(n)}">${esc(n)}</a>` : '');
 

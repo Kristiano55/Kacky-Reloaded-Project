@@ -9,7 +9,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
 :root{
   --bg:#07080c; --bg2:#0d0f16; --card:#11141d; --line:#1e2331; --line2:#2a3144;
-  --tx:#e9ecf4; --mut:#8a93a8; --dim:#5a6378;
+  --tx:#e9ecf4; --mut:#8a93a8; --dim:#7a849a;
   --acc:#c6ff3d; --acc2:#35e0ff; --red:#ff4d6d; --gold:#ffc83d;
   --ed1:#ffffff; --ed2:#5bff8a; --ed3:#3da5ff; --ed4:#ff4d6d; --ed5:#b06bff; --ed6:#ffc83d; --ed7:#35e0ff;
   --mono:'JetBrains Mono',ui-monospace,monospace; --disp:'Chakra Petch',sans-serif;
@@ -57,6 +57,9 @@ input:focus,select:focus{border-color:var(--acc)}
 .pg:hover{border-color:var(--line2);transform:translateY(-1px)}
 .pg h4{margin:0 0 8px;font:700 15px var(--disp);display:flex;justify-content:space-between;letter-spacing:.04em}
 .pg h4 small{font:500 12px var(--mono);color:var(--mut)}
+.meter-row{display:flex;align-items:center;gap:8px}
+.meter-row .meter{flex:1}
+.meter-pct{font:600 11px var(--mono);color:var(--mut);min-width:4.5ch;text-align:right}
 .meter{height:6px;background:#1a1f2c;border-radius:9px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--c);box-shadow:0 0 10px var(--c);border-radius:9px}
 
@@ -104,7 +107,7 @@ dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 h3{font:700 14px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
-th{font:600 10px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+th{white-space:nowrap;font:600 11px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
 td.mono{font-family:var(--mono)}
 .btn{display:inline-flex;align-items:center;gap:6px;background:#171b27;border:1px solid var(--line2);color:var(--tx);border-radius:8px;padding:6px 10px;font:600 12px Inter;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--acc);text-decoration:none}
@@ -132,11 +135,11 @@ td.mono{font-family:var(--mono)}
 /* stats */
 #statsView{padding:28px 0 40px;display:grid;gap:16px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.tw{overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.tw{overflow-x:auto;overscroll-behavior-x:contain}
 tr.tot td{border-top:1px solid var(--line2);font-weight:700}
 tr.click{cursor:pointer} tr.click:hover td{background:#151927}
-@media (max-width:900px){.two{grid-template-columns:1fr}}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 .scope{font:700 28px var(--disp);font-style:italic;letter-spacing:.02em;color:var(--c)}
 
 /* inputs + profiles */
@@ -233,3 +236,27 @@ tr.click{cursor:pointer} tr.click:hover td{background:#151927}
 
 /* edition progress cards are buttons */
 button.pg{font:inherit;color:inherit;text-align:left;width:100%}
+
+/* skip link, visible only on keyboard focus */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--acc);color:#07080c;padding:10px 14px;border-radius:8px;font-weight:600}
+.skip:focus{top:12px}
+#main:focus{outline:none}
+/* finger-sized targets on touch screens (WCAG 2.5.5) */
+@media (pointer:coarse){
+  .chip,.x,.back{min-height:44px;min-width:44px}
+  input,select{min-height:44px;font-size:16px} /* 16px stops iOS zooming on focus */
+}
+@media (max-width:560px){
+  .tw table{font-size:13px}
+  td,th{padding:8px 6px}
+}
+.scope,.panel{min-width:0}
+/* main menu */
+.mm-total{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.mm-total b{font:700 34px var(--disp);font-style:italic;color:var(--acc)}
+.mm-eds{display:grid;gap:6px;margin-top:14px}
+.mm-ed{display:grid;grid-template-columns:44px 1fr 58px;gap:10px;align-items:center;padding:8px 12px}
+.mm-ed b{font:700 14px var(--disp);color:var(--c)} .mm-ed .meter i{background:var(--c)}
+.mm-ed>span{text-align:right;font-size:12px}
+.mm-links{margin:0;padding-left:18px;display:grid;gap:8px}
+.mm-cats{flex-wrap:wrap;margin-bottom:10px;width:fit-content;max-width:100%}
