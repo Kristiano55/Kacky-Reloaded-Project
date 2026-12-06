@@ -110,12 +110,14 @@ const indexTracks = () => { trackOf = {}; for (const [t, n] of Object.entries(ts
 indexTracks();
 
 const now = Math.floor(Date.now() / 1000);
-const full = process.argv.includes('--full-tas') || now - tstate.lastFull > 86400 || !tstate.lastCheck;
+// `videos`: one full sweep the first time this runs with video links, so every run gets its link right away
+const full = process.argv.includes('--full-tas') || now - tstate.lastFull > 86400 || !tstate.lastCheck || !tstate.videos;
 if (full) {
   // Video links need each map's TMTAS track id: look them up once if any map with runs lacks one
   if (maps.some((m) => tas[m.uid] && !trackOf[m.id])) { await refreshTracks(); indexTracks(); }
   for (let i = 0; i < maps.length; i += 8) { await Promise.all(maps.slice(i, i + 8).map(fetchMapTas)); await sleep(150); }
   tstate.lastFull = now;
+  tstate.videos = 1;
   console.log('TAS: full sweep');
 } else {
   requests++;
