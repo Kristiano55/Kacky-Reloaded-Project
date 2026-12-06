@@ -39,20 +39,20 @@ export async function showMapPage(id) {
 function runsTable(m) {
   if (!m.runs.length) return `<p class="muted">No TAS on TMTAS Exchange yet. Be the first: <a href="${TMTAS}/upload" target="_blank" rel="noopener">upload a replay</a>.</p>`;
   const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted">${esc(r.cat)}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn pri" data-action="inputs" data-id="${r.id}">⌨ Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay">⬇</a></td></tr>
+      <td style="text-align:right;white-space:nowrap"><button class="btn pri" data-action="inputs" data-id="${r.id}">Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay">Replay</a></td></tr>
       <tr class="inrow" id="in-${r.id}" hidden><td colspan="5"></td></tr>`).join('');
   return `<div class="tw"><table><tr><th>#</th><th>Runner</th><th>Time</th><th>Category</th><th></th></tr>${rows}</table></div>`;
 }
 
 function downloadButtons(m) {
-  if (m.tmx) return `<a class="btn pri" href="https://trackmania.exchange/mapgbx/${m.tmx}" title="Download the .Map.Gbx from Trackmania Exchange">⬇ Download map</a>
+  if (m.tmx) return `<a class="btn pri" href="https://trackmania.exchange/mapgbx/${m.tmx}" title="Download the .Map.Gbx from Trackmania Exchange">Download map</a>
       <a class="btn" target="_blank" rel="noopener" href="https://trackmania.exchange/mapshow/${m.tmx}">TMX page</a>`;
-  if (m.file) return `<a class="btn pri" href="${esc(m.file)}" download="Kacky Reloaded #${m.id}.Map.Gbx" title="Download the map file from Nadeo's servers">⬇ Download map</a>`;
+  if (m.file) return `<a class="btn pri" href="${esc(m.file)}" download="Kacky Reloaded #${m.id}.Map.Gbx" title="Download the map file from Nadeo's servers">Download map</a>`;
   return '';
 }
 
 function draw(m, live = false) {
-  const head = m.thumb ? `background-image:url('${esc(m.thumb)}')` : 'background-image:linear-gradient(135deg,#18202e,#0a0c12)';
+  const head = m.thumb ? `background-image:url('${esc(m.thumb)}')` : 'background-color:#0e1119';
   const videos = store.videos.filter((x) => x.map === m.id).sort((a, b) => a.outdated - b.outdated);
   $('#m-body').innerHTML = `
   <div class="m-head" style="${head};--c:${edColor(m.ed)}">
@@ -76,7 +76,7 @@ function draw(m, live = false) {
     <a class="btn" target="_blank" rel="noopener" href="https://trackmania.io/#/leaderboard/${esc(m.uid)}">Trackmania.io leaderboard</a>
     <a class="btn" target="_blank" rel="noopener" href="https://trackmania.io/#/campaigns/3074/${m.campaign}">Campaign</a>
     <a class="btn" target="_blank" rel="noopener" href="${TMTAS}/upload">Upload TAS</a>
-    ${copyButton(`${SITE}/m/${m.id}.html`, '🔗 Copy link', { title: 'Link with a preview card for Discord' })}
+    ${copyButton(`${SITE}/m/${m.id}.html`, 'Copy link', { title: 'Link with a preview card for Discord' })}
     ${copyButton(m.uid, 'Copy map UID')}
   </div></div>`;
 }

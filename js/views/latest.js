@@ -17,7 +17,7 @@ export function renderLatest() {
   const player = sel.clip
     ? videoPlayer(sel.clip.url, `Clip: KR${sel.m.ed} #${sel.m.id} by ${sel.r.by}`, { lazy: false, fallback: '▶ Watch clip' })
     : `<div class="noclip"><div class="big">${fmt(sel.r.t)}</div><div class="muted">No clip for this run yet. Add one in the sheet's Videos tab.</div>
-        <div class="links" style="justify-content:center;margin-top:10px"><button class="btn pri" data-action="map" data-id="${sel.m.id}">Open map · Inputs</button><a class="btn" href="${esc(sel.r.replay)}">⬇ Replay</a></div></div>`;
+        <div class="links" style="justify-content:center;margin-top:10px"><button class="btn pri" data-action="map" data-id="${sel.m.id}">Open map · Inputs</button><a class="btn" href="${esc(sel.r.replay)}">Replay</a></div></div>`;
 
   const item = (x) => {
     const d = gap(x), on = x.r.id === selected;
@@ -26,7 +26,7 @@ export function renderLatest() {
       <span class="lt-who">${esc(x.r.by)}${x.rank === 1 ? ' <span class="tag r-great">#1</span>' : ''}</span>
       <span class="lt-time mono">${fmt(x.r.t)}</span>
       <span class="lt-gap mono ${d < 0 ? 'neg' : 'pos'}">${d == null ? '' : fmtGap(d)}</span>
-      <span class="lt-meta">${x.clip ? '<span class="lt-clip">▶ clip</span>' : ''}<span class="muted">${ago(x.date)}</span></span>
+      <span class="lt-meta">${x.clip ? '<span class="lt-clip">clip</span>' : ''}<span class="muted">${ago(x.date)}</span></span>
     </button>`;
   };
 

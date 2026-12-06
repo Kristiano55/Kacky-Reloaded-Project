@@ -8,8 +8,8 @@ import { tags } from '../html.js';
 const thumbUrl = (m) => (m.ts ? `thumbs/${m.id}.webp` : m.thumb);
 
 function card(m) {
-  const badge = m.gap < 0 ? '<span class="badge beat">TAS &lt; WR</span>' : m.best ? '<span class="badge tas">TAS</span>' : '<span class="badge">No TAS</span>';
-  const delta = m.gap == null ? (m.best ? 'no WR data' : 'Waiting for a TAS') : fmtGap(m.gap) + ' vs WR';
+  const badge = m.gap < 0 ? '<span class="badge beat">TAS &lt; WR</span>' : '';
+  const delta = m.gap == null ? (m.best ? 'no WR data' : 'No TAS yet') : fmtGap(m.gap) + ' vs WR';
   return `<button class="card" data-action="map" data-id="${m.id}" style="--c:${edColor(m.ed)}">
     <div class="thumb" ${thumbUrl(m) ? `data-bg="${esc(thumbUrl(m))}"` : ''}><div class="num"><small>KR${m.ed}</small>#${m.id}</div>${badge}</div>
     <div class="cb"><div class="au">by ${esc(m.author || 'unknown')}</div>

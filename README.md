@@ -4,7 +4,7 @@ A live TAS tracker for **Kacky Reloaded** (Trackmania 2020): all 525 maps from K
 
 - **Human world records** come from [Trackmania.io](https://trackmania.io/#/clubs/3074) (the KACKY club campaigns): maps whose WR changed in the last 30 days every run, the rest 130 per run, oldest check first (`WR_PER_RUN`)
 - **TAS runs** come from [TMTAS Exchange](https://tmtas.exchange): 1 request per refresh lists new uploads; only maps with new uploads are re-fetched (full sweep once a day)
-- **Inputs:** every run's inputs are extracted from its replay (with [GBX.NET](https://github.com/BigBang1112/gbx-net)) into `data/inputs/<replayId>.txt`, in the same TM2020 format as the TMTAS Input Extractor (`<ms> accel 1`, `<ms> steer -52`, …). On the site: open a map → **⌨ Inputs** → Copy.
+- **Inputs:** every run's inputs are extracted from its replay (with [GBX.NET](https://github.com/BigBang1112/gbx-net)) into `data/inputs/<replayId>.txt`, in the same TM2020 format as the TMTAS Input Extractor (`<ms> accel 1`, `<ms> steer -52`, …). On the site: open a map → **Inputs** → Copy.
 
 ## How it works
 

@@ -24,7 +24,7 @@ export function showPlayerPage(name) {
   <div class="m-head phead">
     ${pageButtons(canGoBack())}
     <div class="t"><div class="avatar">${esc(name.slice(0, 1).toUpperCase())}</div>
-      <h2>${esc(name)} ${copyButton(`${SITE}/p/${slug(name)}.html`, '🔗 Copy link', { style: 'vertical-align:middle;font-style:normal' })}</h2>
+      <h2>${esc(name)} ${copyButton(`${SITE}/p/${slug(name)}.html`, 'Copy link', { style: 'vertical-align:middle;font-style:normal' })}</h2>
       <p>${plural(tops.length, 'best TAS', 'best TASes')} · ${plural(runs.length, 'run')} uploaded${wrs.length ? ` · holds ${plural(wrs.length, 'human WR')}` : ''}</p></div>
   </div>
   <div class="m-sec"><div class="pstats">
