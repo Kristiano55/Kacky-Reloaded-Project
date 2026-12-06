@@ -9,7 +9,7 @@
 //   views/*     one file per part of the page
 //
 // All clicks go through one handler below, keyed on data-action / data-player attributes.
-import { buildMaps } from './model.js';
+import { buildMaps, allVideos } from './model.js';
 import { $, state, store, REDUCED_MOTION } from './store.js';
 import { readUrl, writeUrl, routePage, registerPages, openMap, openPlayer, onPageClosed } from './router.js';
 import { renderHeader, markChips } from './views/overview.js';
@@ -100,7 +100,8 @@ function wireControls() {
 
 async function init() {
   const { maps, wr, tas, classify, videos, dates, updated } = await loadData();
-  Object.assign(store, { maps: buildMaps({ maps, wr, tas, classify }), videos, dates, updated });
+  const built = buildMaps({ maps, wr, tas, classify });
+  Object.assign(store, { maps: built, videos: allVideos(built, videos), dates, updated });
   if (store.updated) $('#updated').textContent = 'Last new record ' + new Date(store.updated).toLocaleString();
 
   const options = (sel) => [...$(sel).options].map((o) => o.value);

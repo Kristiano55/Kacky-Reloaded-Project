@@ -16,7 +16,7 @@ export function renderLatest() {
 
   const player = sel.clip
     ? videoPlayer(sel.clip.url, `Clip: KR${sel.m.ed} #${sel.m.id} by ${sel.r.by}`, { lazy: false, fallback: '▶ Watch clip' })
-    : `<div class="noclip"><div class="big">${fmt(sel.r.t)}</div><div class="muted">No clip for this run yet. Add one in the sheet's Videos tab.</div>
+    : `<div class="noclip"><div class="big">${fmt(sel.r.t)}</div><div class="muted">No clip for this run yet. Attach one to the run on TMTAS Exchange or add it in the sheet's Videos tab.</div>
         <div class="links" style="justify-content:center;margin-top:10px"><button class="btn pri" data-action="map" data-id="${sel.m.id}">Open map · Inputs</button><a class="btn" href="${esc(sel.r.replay)}">⬇ Replay</a></div></div>`;
 
   const item = (x) => {

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaps, filterMaps, latestRuns, clipFor, playerSummary, runnerBoard, savedPct, topBySaved } from '../js/model.js';
+import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, savedPct, topBySaved } from '../js/model.js';
+import { videoLinks } from '../scripts/lib/tmtas.mjs';
 
 const raw = {
   maps: [
@@ -73,4 +74,30 @@ test('topBySaved ranks by saved % and filters by category', () => {
   assert.deepEqual(topBySaved(ms).map((m) => m.id), [2, 1]);
   assert.deepEqual(topBySaved(ms, '').map((m) => m.id), [1]);
   assert.deepEqual(topBySaved(ms, 'Uber').map((m) => m.id), [2]);
+});
+
+test('runs with a TMTAS Exchange video get a clip and show up in the video list', () => {
+  const ms = buildMaps({ ...raw, tas: { u1: [{ by: 'Elliott', t: 8055, id: 12, video: 'https://youtu.be/tmtas' }, { by: 'Vito', t: 13788, id: 10 }] } });
+  const m1 = ms.find((m) => m.id === 1);
+  assert.equal(clipFor(m1, m1.runs[0], []).url, 'https://youtu.be/tmtas');
+  assert.equal(clipFor(m1, m1.runs[1], []), null);
+  // a sheet video for the same run wins
+  assert.equal(clipFor(m1, m1.runs[0], [{ map: 1, url: 'sheet', forTas: 8.055 }]).url, 'sheet');
+  const all = allVideos(ms, [{ map: 1, url: 'https://youtu.be/tmtas' }]);
+  assert.equal(all.length, 1, 'link already in the sheet is not added twice');
+  const v = allVideos(ms, []);
+  assert.deepEqual(v.map((x) => [x.map, x.runner, x.outdated]), [[1, 'Elliott', false]]);
+});
+
+test('videoLinks reads video_link from every category of a leaderboardCategories response', () => {
+  const j = {
+    Vanilla: { replay_count: 0, replays: [] },
+    Unrestricted: { replay_count: 3, replays: [
+      { id: 5765, video_link: 'https://www.youtube.com/watch?v=gnncDCvhCXU' },
+      { id: 5248, video_link: null },
+      { id: 9, video_link: 'javascript:alert(1)' },
+    ] },
+  };
+  assert.deepEqual(videoLinks(j), { 5765: 'https://www.youtube.com/watch?v=gnncDCvhCXU' });
+  assert.deepEqual(videoLinks(null), {});
 });

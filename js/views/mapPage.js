@@ -31,6 +31,9 @@ export async function showMapPage(id) {
   $('#m-body').scrollTop = 0;
   try {
     const runs = await liveRuns(m);
+    // the live list has no video links: keep the ones from the last data refresh
+    const vids = Object.fromEntries(m.runs.filter((r) => r.video).map((r) => [r.id, r.video]));
+    for (const r of runs) if (vids[r.id]) r.video = vids[r.id];
     m.runs = runs; m.best = runs[0]; m.gap = m.best && m.wr ? m.best.t - m.wr.t : null;
     if (dlg.open && location.hash === `#map-${id}`) draw(m, true);
   } catch { /* keep the cached runs */ }
@@ -39,7 +42,7 @@ export async function showMapPage(id) {
 function runsTable(m) {
   if (!m.runs.length) return `<p class="muted">No TAS on TMTAS Exchange yet. Be the first: <a href="${TMTAS}/upload" target="_blank" rel="noopener">upload a replay</a>.</p>`;
   const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted">${esc(r.cat)}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn pri" data-action="inputs" data-id="${r.id}">⌨ Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay">⬇</a></td></tr>
+      <td style="text-align:right;white-space:nowrap">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn pri" data-action="inputs" data-id="${r.id}">⌨ Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay">⬇</a></td></tr>
       <tr class="inrow" id="in-${r.id}" hidden><td colspan="5"></td></tr>`).join('');
   return `<div class="tw"><table><tr><th>#</th><th>Runner</th><th>Time</th><th>Category</th><th></th></tr>${rows}</table></div>`;
 }

@@ -37,12 +37,23 @@ export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id' }
   return list.sort(order);
 }
 
-/** The clip for a run: a video added while that exact time was the map's best. */
+/** The clip for a run: a video added while that exact time was the map's best,
+ *  else the video the runner attached to the run on TMTAS Exchange. */
 export function clipFor(m, r, videos) {
   const v = videos.filter((x) => x.map === m.id);
   return v.find((x) => x.forTas != null && Math.abs(x.forTas - r.t / 1000) < 0.0005)
     || (m.best && m.best.id === r.id ? v.find((x) => !x.outdated && x.forTas == null) : null)
-    || null;
+    || (r.video ? runVideo(m, r) : null);
+}
+
+/** A run's TMTAS Exchange video in the same shape as a sheet video. */
+export const runVideo = (m, r) => ({ map: m.id, url: r.video, title: '', runner: r.by, forTas: r.t / 1000, outdated: m.best?.id !== r.id, source: 'tmtas' });
+
+/** Sheet videos plus videos attached to runs on TMTAS Exchange (skipping links the sheet already has). */
+export function allVideos(maps, videos = []) {
+  const seen = new Set(videos.map((v) => v.url));
+  const extra = maps.flatMap((m) => m.runs.filter((r) => r.video && !seen.has(r.video)).map((r) => runVideo(m, r)));
+  return [...videos, ...extra];
 }
 
 /** The newest TAS uploads (by upload date, then replay id). */

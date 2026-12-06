@@ -2,6 +2,7 @@
 // Sources: Trackmania.io (maps + human world records) and TMTAS Exchange (TAS runs).
 // Run: node scripts/update.mjs   (Node 18+)
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { videoLinks } from './lib/tmtas.mjs';
 
 const UA = 'KackyReloadedProject/1.0 (github.com/Kacky-Reloaded-Project; TAS tracker)';
 const CLUB = 3074;
@@ -74,6 +75,17 @@ async function fetchMapTas(m) {
     by: r.name, t: r.time_ms, replay: r.replay_url,
     id: Number(new URL(r.replay_url).searchParams.get('id')), cat: cats[r.category_id] || '',
   }));
+  // Video attached to a run on TMTAS (only /leaderboardCategories has it, keyed by TMTAS track id).
+  // If that request fails, keep the links we already had.
+  const prev = Object.fromEntries((tas[m.uid] || []).filter((r) => r.video).map((r) => [r.id, r.video]));
+  const track = trackOf[m.id];
+  let vids = prev;
+  if (runs.length && track) {
+    requests++;
+    const c = await tget(`/leaderboardCategories?track_id=${track}&amount=50`);
+    if (c) vids = videoLinks(c);
+  }
+  for (const r of runs) if (vids[r.id]) r.video = vids[r.id];
   if (runs.length) tas[m.uid] = runs; else delete tas[m.uid];
   return true;
 }
@@ -92,9 +104,16 @@ async function refreshTracks() {
   }
 }
 
+// map # -> TMTAS track id (reverse of tstate.tracks)
+let trackOf = {};
+const indexTracks = () => { trackOf = {}; for (const [t, n] of Object.entries(tstate.tracks)) if (n) trackOf[n] = t; };
+indexTracks();
+
 const now = Math.floor(Date.now() / 1000);
 const full = process.argv.includes('--full-tas') || now - tstate.lastFull > 86400 || !tstate.lastCheck;
 if (full) {
+  // Video links need each map's TMTAS track id: look them up once if any map with runs lacks one
+  if (maps.some((m) => tas[m.uid] && !trackOf[m.id])) { await refreshTracks(); indexTracks(); }
   for (let i = 0; i < maps.length; i += 8) { await Promise.all(maps.slice(i, i + 8).map(fetchMapTas)); await sleep(150); }
   tstate.lastFull = now;
   console.log('TAS: full sweep');
@@ -108,6 +127,7 @@ if (full) {
     await refreshTracks();
     // anything still unknown is not a Kacky Reloaded map: remember that too
     for (const r of fresh) if (!(r.track_id in tstate.tracks)) tstate.tracks[r.track_id] = 0;
+    indexTracks();
   }
   const ids = [...new Set(fresh.map((r) => tstate.tracks[r.track_id]).filter(Boolean))];
   for (const id of ids) await fetchMapTas(byId[id]);
