@@ -9,6 +9,10 @@ on:
         description: 'Refresh WRs and TAS runs. Untick to only extract inputs.'
         type: boolean
         default: true
+      full_tas:
+        description: 'Re-check every map on TMTAS Exchange (runs and video links) instead of only new uploads.'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -66,7 +70,7 @@ jobs:
           restore-keys: state-
       - name: Fetch WRs (Trackmania.io) and TAS runs (TMTAS Exchange)
         if: github.event_name == 'schedule' || inputs.fetch
-        run: node scripts/update.mjs
+        run: node scripts/update.mjs ${{ inputs.full_tas && '--full-tas' || '' }}
       - name: Any replays without extracted inputs?
         id: need
         run: |
@@ -103,7 +107,8 @@ jobs:
           echo "{\"at\":\"$(date -u +%FT%TZ)\"}" > data/updated.json && git add data/updated.json
           summary=$(git diff --cached --name-only | sed 's#data/##' | sed 's#inputs/.*#inputs#' | sort -u | paste -sd, -)
           git commit -m "data: $summary"
-          git pull --rebase origin main
+          # data files are regenerated every run, so on a clash with a concurrent data commit keep this run's copy
+          git pull --rebase -X theirs origin main
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
