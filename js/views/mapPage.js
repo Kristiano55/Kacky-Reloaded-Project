@@ -15,11 +15,17 @@ async function liveRuns(m) {
   return runs;
 }
 async function fetchRuns(m) {
-  const j = await fetch(`${TMTAS}/api/tick/leaderboard?map_uid=${encodeURIComponent(m.uid)}`).then((r) => r.json());
+  const r = await fetch(`${TMTAS}/api/tick/leaderboard?map_uid=${encodeURIComponent(m.uid)}`);
+  if (!r.ok) throw new Error(`TMTAS ${r.status}`);
+  const j = await r.json();
+  if (!Array.isArray(j?.records)) throw new Error('TMTAS: no records');
   const cats = Object.fromEntries((j.categories || []).map((c) => [c.id, c.name]));
-  return (j.records || [])
-    .map((r) => ({ by: r.name, t: r.time_ms, replay: r.replay_url, id: +new URL(r.replay_url).searchParams.get('id'), cat: cats[r.category_id] || '' }))
-    .sort((a, b) => a.t - b.t);
+  const runs = j.records.flatMap((r) => {
+    try { return [{ by: r.name, t: r.time_ms, replay: r.replay_url, id: +new URL(r.replay_url).searchParams.get('id'), cat: cats[r.category_id] || '' }]; }
+    catch { return []; } // unparsable replay_url: skip this record only
+  }).sort((a, b) => a.t - b.t);
+  if (!runs.length && m.runs.length) throw new Error('TMTAS: empty list'); // don't wipe saved runs
+  return runs;
 }
 
 export async function showMapPage(id) {
@@ -34,8 +40,11 @@ export async function showMapPage(id) {
     // the live list has no video links: keep the ones from the last data refresh
     const vids = Object.fromEntries(m.runs.filter((r) => r.video).map((r) => [r.id, r.video]));
     for (const r of runs) if (vids[r.id]) r.video = vids[r.id];
+    const key = (l) => l.map((r) => `${r.id}:${r.t}`).join();
+    const changed = key(runs) !== key(m.runs);
     m.runs = runs; m.best = runs[0]; m.gap = m.best && m.wr ? m.best.t - m.wr.t : null;
     if (dlg.open && location.hash === `#map-${id}`) draw(m, true);
+    if (changed) document.dispatchEvent(new window.CustomEvent('runs-updated', { detail: { id } }));
   } catch { /* keep the cached runs */ }
 }
 
@@ -55,12 +64,13 @@ function downloadButtons(m) {
 }
 
 function draw(m, live = false) {
-  const head = m.thumb ? `background-image:url('${esc(m.thumb)}')` : 'background-image:linear-gradient(135deg,#18202e,#0a0c12)';
+  const img = m.ts ? `thumbs/${m.id}.webp` : m.thumb;
+  const head = img ? `background-image:url('${esc(img)}')` : 'background-image:linear-gradient(135deg,#18202e,#0a0c12)';
   const videos = store.videos.filter((x) => x.map === m.id).sort((a, b) => a.outdated - b.outdated);
   $('#m-body').innerHTML = `
   <div class="m-head" style="${head};--c:${edColor(m.ed)}">
     ${pageButtons(canGoBack())}
-    <div class="t"><h2><small>KR${m.ed}</small>#${m.id}</h2><p>by ${esc(m.author)} · author time ${fmt(m.at)}</p></div>
+    <div class="t"><h2 id="page-title"><small>KR${m.ed}</small>#${m.id}</h2><p>by ${esc(m.author)} · author time ${fmt(m.at)}</p></div>
   </div>
   <div class="m-sec">
     <div class="cmp">

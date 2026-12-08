@@ -49,10 +49,10 @@ for (const m of maps) {
 }
 for (const [name, list] of Object.entries(players)) {
   const tops = list.filter((x) => x.top);
-  const saved = tops.reduce((s, x) => s + (x.gap ?? 0), 0);
+  const saved = tops.reduce((s, x) => s + Math.min(x.gap ?? 0, 0), 0);
   const best = tops.slice().sort((a, b) => (a.gap ?? 0) - (b.gap ?? 0))[0];
   const desc = `${tops.length} best TAS${tops.length === 1 ? '' : 'es'} · ${list.length} run${list.length === 1 ? '' : 's'}` +
-    (saved ? ` · ${gapTxt(saved)} vs WR in total` : '') + (best?.gap ? ` · biggest: KR${best.m.ed} #${best.m.id} (${gapTxt(best.gap)})` : '');
+    (saved ? ` · ${gapTxt(saved)} vs WR in total` : '') + (best?.gap < 0 ? ` · biggest: KR${best.m.ed} #${best.m.id} (${gapTxt(best.gap)})` : '');
   await writeFile(`p/${slug(name)}.html`, page({
     title: `${name} · Kacky Reloaded TAS`, desc, image: best?.m.thumb || tops[0]?.m.thumb, color: '#c6ff3d',
     target: `${BASE}/#player-${encodeURIComponent(name)}`, self: `${BASE}/p/${slug(name)}.html`,

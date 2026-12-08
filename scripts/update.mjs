@@ -3,6 +3,8 @@
 // Run: node scripts/update.mjs   (Node 18+)
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { videoLinks } from './lib/tmtas.mjs';
+import { replayDates, categoryDates } from './lib/dates.mjs';
+import { newRuns, buildPayload, postWebhook } from './lib/discord.mjs';
 
 const UA = 'KackyReloadedProject/1.0 (github.com/Kacky-Reloaded-Project; TAS tracker)';
 const CLUB = 3074;
@@ -62,6 +64,7 @@ const TMTAS = 'https://tmtas.exchange/api';
 const tget = (path) => fetch(TMTAS + path, { headers: { 'User-Agent': UA } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const tstate = await readJson('.state/tmtas_state.json', await readJson('data/tmtas_state.json', { lastCheck: 0, lastFull: 0, tracks: {} }));
 const tas = await readJson('data/tas.json', {});
+const tasBefore = JSON.parse(JSON.stringify(tas)); // to spot new runs for the Discord post
 const byId = Object.fromEntries(maps.map((m) => [m.id, m]));
 const dates = await readJson('data/tas_dates.json', {}); // replay id -> upload time (unix s), for "latest TASes"
 let requests = 0;
@@ -70,6 +73,9 @@ async function fetchMapTas(m) {
   requests++;
   const j = await tget('/tick/leaderboard?map_uid=' + m.uid);
   if (!j) return false;
+  // Backfill upload dates from data we fetch anyway (records / categories carry them when TMTAS sends one)
+  const recDates = replayDates((j.records || []).map((r) => ({ ...r, id: Number(new URL(r.replay_url).searchParams.get('id')) })));
+  for (const [id, d] of Object.entries(recDates)) dates[id] ??= d;
   const cats = Object.fromEntries((j.categories || []).map((c) => [c.id, c.name]));
   const runs = (j.records || []).map((r) => ({
     by: r.name, t: r.time_ms, replay: r.replay_url,
@@ -83,7 +89,7 @@ async function fetchMapTas(m) {
   if (runs.length && track) {
     requests++;
     const c = await tget(`/leaderboardCategories?track_id=${track}&amount=50`);
-    if (c) vids = videoLinks(c);
+    if (c) { vids = videoLinks(c); for (const [id, d] of Object.entries(categoryDates(c))) dates[id] ??= d; }
   }
   for (const r of runs) if (vids[r.id]) r.video = vids[r.id];
   if (runs.length) tas[m.uid] = runs; else delete tas[m.uid];
@@ -188,3 +194,11 @@ await writeFile('data/wr.json', JSON.stringify(wr));
 await writeFile('.state/wr_checked.json', JSON.stringify(checked));
 console.log(`WR: refreshed ${nChecked}/${maps.length} (${hotMaps.length} recently changed + ${queue.length - hotMaps.length} oldest) in ${Math.round((Date.now() - t0) / 1000)}s`);
 
+// 4. Post new TAS runs to Discord (webhook URL only from the env; a failure never fails the job)
+const fresh = newRuns(tasBefore, tas);
+const hook = process.env.DISCORD_TAS_WEBHOOK;
+if (!hook) console.log('Discord: no webhook set');
+else if (fresh.length) {
+  const body = buildPayload(fresh, { maps, tas, wr });
+  if (body) await postWebhook(hook, body);
+}

@@ -1,6 +1,6 @@
 // Stats view: per-edition progress and time saved, ratings, biggest timesaves, runner board.
 import { fmt, fmtGap, score } from '../format.js';
-import { EDITIONS, CUTS, CATEGORIES, runnerBoard, savedPct, topBySaved } from '../model.js';
+import { EDITIONS, CUTS, CATEGORIES, runnerBoard, savedPct, savedSum, topBySaved } from '../model.js';
 import { $, store, state, edColor, TMTAS } from '../store.js';
 import { playerLink, meter, mapLabel } from '../html.js';
 
@@ -8,7 +8,7 @@ const RATINGS = ['Great', 'Good', 'Okay', 'Meh'];
 
 function editionRow({ label, e, ms, total }) {
   const d = ms.filter((m) => m.best), p = ms.length ? d.length / ms.length : 0;
-  const saved = d.reduce((s, m) => s + (m.gap ?? 0), 0);
+  const saved = savedSum(d);
   return `<tr class="${total ? 'tot' : ''}"><td><b style="color:${edColor(e)}">${label}</b></td><td class="mono">${d.length}/${ms.length}</td>
     <td style="--c:${edColor(e)}">${meter(p, `${label} TAS progress`, { text: `${d.length} of ${ms.length} maps` })}</td><td class="mono">${(p * 100).toFixed(1)}%</td>
     <td class="mono">${fmt(d.reduce((s, m) => s + m.best.t, 0))}</td><td class="mono">${fmt(d.reduce((s, m) => s + (m.wr?.t ?? 0), 0))}</td>
@@ -78,10 +78,10 @@ function mainTop(groups) {
 function categoryPanel() {
   const rows = [...CATEGORIES.map(([k, label]) => [label, store.maps.filter((m) => m.best && m.cut === k)]),
     ['All cuts', store.maps.filter((m) => m.best && m.cut)]];
-  return `<div class="panel"><h3>By category</h3><div class="tw"><table><tr><th>Category</th><th>TASes</th><th>Saved</th><th>Avg saved</th></tr>
+  return `<div class="panel"><h3>By category</h3><div class="tw"><table><tr><th>Category</th><th>TASes</th><th>Saved</th><th>Avg saved per faster TAS</th></tr>
   ${rows.map(([label, ms], i) => {
-    const saved = ms.reduce((s, m) => s + (m.gap ?? 0), 0);
-    return `<tr class="${i === rows.length - 1 ? 'tot' : ''}"><td><b>${label}</b></td><td class="mono">${ms.length}</td><td class="mono neg">${saved ? fmtGap(saved) : '—'}</td><td class="mono neg">${ms.length ? fmtGap(Math.round(saved / ms.length)) : '—'}</td></tr>`;
+    const saved = savedSum(ms), n = ms.filter((m) => m.gap < 0).length;
+    return `<tr class="${i === rows.length - 1 ? 'tot' : ''}"><td><b>${label}</b></td><td class="mono">${ms.length}</td><td class="mono neg">${saved ? fmtGap(saved) : '—'}</td><td class="mono neg">${n ? fmtGap(Math.round(saved / n)) : '—'}</td></tr>`;
   }).join('')}</table></div><p class="note">“No cut” counts TASes not tagged with a cut in the tracker sheet.</p></div>`;
 }
 

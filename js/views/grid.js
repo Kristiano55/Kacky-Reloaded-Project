@@ -10,7 +10,8 @@ const thumbUrl = (m) => (m.ts ? `thumbs/${m.id}.webp` : m.thumb);
 function card(m) {
   const badge = m.gap < 0 ? '<span class="badge beat">TAS &lt; WR</span>' : m.best ? '<span class="badge tas">TAS</span>' : '<span class="badge">No TAS</span>';
   const delta = m.gap == null ? (m.best ? 'no WR data' : 'Waiting for a TAS') : fmtGap(m.gap) + ' vs WR';
-  return `<button class="card" data-action="map" data-id="${m.id}" style="--c:${edColor(m.ed)}">
+  const label = `KR${m.ed} #${m.id} by ${m.author || 'unknown'}, WR ${fmt(m.wr?.t)}, ${m.best ? `TAS ${fmt(m.best.t)}` : 'No TAS'}${m.gap != null ? `, ${fmtGap(m.gap)} vs WR` : ''}`;
+  return `<button class="card" aria-label="${esc(label)}" data-action="map" data-id="${m.id}" style="--c:${edColor(m.ed)}">
     <div class="thumb" ${thumbUrl(m) ? `data-bg="${esc(thumbUrl(m))}"` : ''}><div class="num"><small>KR${m.ed}</small>#${m.id}</div>${badge}</div>
     <div class="cb"><div class="au">by ${esc(m.author || 'unknown')}</div>
       <div class="rows">

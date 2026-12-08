@@ -4,8 +4,9 @@ import { EDITIONS } from '../model.js';
 import { $, store, state, edColor } from '../store.js';
 import { meter } from '../html.js';
 
-export function renderHeader() {
-  const maps = store.maps;
+/** Hero numbers for the chosen edition (all when 0). */
+export function renderHeroStats() {
+  const maps = state.ed ? store.maps.filter((m) => m.ed === state.ed) : store.maps;
   const withTas = maps.filter((m) => m.best).length;
   const beat = maps.filter((m) => m.gap != null && m.gap < 0);
   const saved = beat.reduce((s, m) => s - m.gap, 0);
@@ -15,6 +16,11 @@ export function renderHeader() {
     ['', beat.length, 'TAS beats WR'],
     ['', fmt(saved), 'Time saved vs WR'],
   ].map(([c, b, s]) => `<div class="stat ${c}"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+/** Per-edition progress cards and edition chips; rebuild when the data changes. */
+export function renderHeader() {
+  const maps = store.maps;
 
   $('#progress').innerHTML = EDITIONS.map((e) => {
     const ms = maps.filter((m) => m.ed === e), d = ms.filter((m) => m.best).length;

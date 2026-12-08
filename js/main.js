@@ -12,7 +12,7 @@
 import { buildMaps, allVideos } from './model.js';
 import { $, state, store, REDUCED_MOTION } from './store.js';
 import { readUrl, writeUrl, routePage, registerPages, openMap, openPlayer, onPageClosed } from './router.js';
-import { renderHeader, markChips } from './views/overview.js';
+import { renderHeader, renderHeroStats, markChips } from './views/overview.js';
 import { renderGrid } from './views/grid.js';
 import { renderLatest, selectLatest } from './views/latest.js';
 import { renderStats } from './views/stats.js';
@@ -37,6 +37,7 @@ async function loadData() {
 
 export function render() {
   markChips();
+  renderHeroStats();
   const view = state.view;
   $('#statsView').hidden = view !== 'stats';
   $('#videosView').hidden = view !== 'videos';
@@ -69,7 +70,8 @@ const actions = {
   inputs: (el) => toggleInputs(+el.dataset.id),
   latest: (el) => selectLatest(+el.dataset.id),
   edition: (el) => update({ ed: +el.dataset.ed, view: 'maps' }),
-  copy: (el) => navigator.clipboard.writeText(el.dataset.text).then(() => flash(el)),
+  copy: (el) => Promise.resolve().then(() => navigator.clipboard.writeText(el.dataset.text))
+    .then(() => flash(el), () => flash(el, 'Copy failed')),
   top: (el) => { state.top = el.dataset.cut === '*' ? null : el.dataset.cut; renderStats(); },
   close: () => $('#modal').close(),
   back: () => history.back(),
@@ -102,6 +104,7 @@ async function init() {
   const { maps, wr, tas, classify, videos, dates, updated } = await loadData();
   const built = buildMaps({ maps, wr, tas, classify });
   Object.assign(store, { maps: built, videos: allVideos(built, videos), dates, updated });
+  $('#empty').textContent = built.length ? 'No maps match.' : 'Couldn’t load the map data. Please reload the page.';
   if (store.updated) $('#updated').textContent = 'Last new record ' + new Date(store.updated).toLocaleString();
 
   const options = (sel) => [...$(sel).options].map((o) => o.value);
@@ -113,6 +116,7 @@ async function init() {
   wireControls();
   render();
   routePage(true);
+  document.addEventListener('runs-updated', () => { renderHeader(); render(); });
 }
 
 init();

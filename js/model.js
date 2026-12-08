@@ -22,7 +22,9 @@ export function buildMaps({ maps = [], wr = {}, tas = {}, classify = {} }) {
 /** Apply the edition / search / filter / sort controls. Returns a new array. */
 export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id' } = {}) {
   let list = maps.filter((m) => !ed || m.ed === ed);
-  if (q) list = list.filter((m) => [m.id, m.name, m.author, m.wr?.by, ...m.runs.map((r) => r.by)].join(' ').toLowerCase().includes(q));
+  // A numeric query ("12", "#12") matches that exact map id (names embed it), plus authors/runners containing it.
+  const num = /^#?\d+$/.test(q) ? +q.replace('#', '') : null;
+  if (q) list = list.filter((m) => m.id === num || [...(num == null ? [m.id, m.name] : []), m.author, m.wr?.by, ...m.runs.map((r) => r.by)].join(' ').toLowerCase().includes(q));
   const keep = {
     tas: (m) => m.best,
     none: (m) => !m.best,
@@ -74,16 +76,19 @@ export function playerSummary(maps, name) {
   return {
     runs, tops,
     wrs: maps.filter((m) => m.wr?.by === name),
-    saved: tops.reduce((s, x) => s + (x.m.gap ?? 0), 0),
+    saved: savedSum(tops.map((x) => x.m)),
     perEdition: EDITIONS.map((e) => ({ e, n: tops.filter((x) => x.m.ed === e).length })).filter((x) => x.n),
   };
 }
+
+/** Total time saved (ms, negative) over maps whose TAS beats the WR; slower TASes add nothing. */
+export const savedSum = (ms) => ms.reduce((s, m) => s + Math.min(m.gap ?? 0, 0), 0);
 
 /** Runner leaderboard: most best-TASes first, then most time saved. */
 export function runnerBoard(maps) {
   const by = {};
   maps.filter((m) => m.best).forEach((m) => (by[m.best.by] ||= []).push(m));
-  return Object.entries(by).map(([n, ms]) => ({ n, ms, saved: ms.reduce((s, m) => s + (m.gap ?? 0), 0) }))
+  return Object.entries(by).map(([n, ms]) => ({ n, ms, saved: savedSum(ms) }))
     .sort((a, b) => b.ms.length - a.ms.length || a.saved - b.saved);
 }
 

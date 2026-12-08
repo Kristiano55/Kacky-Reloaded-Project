@@ -70,6 +70,8 @@ jobs:
           restore-keys: state-
       - name: Fetch WRs (Trackmania.io) and TAS runs (TMTAS Exchange)
         if: github.event_name == 'schedule' || inputs.fetch
+        env:
+          DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
         run: node scripts/update.mjs ${{ inputs.full_tas && '--full-tas' || '' }}
       - name: Any replays without extracted inputs?
         id: need

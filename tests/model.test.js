@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, savedPct, topBySaved } from '../js/model.js';
+import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, savedPct, savedSum, topBySaved } from '../js/model.js';
 import { videoLinks } from '../scripts/lib/tmtas.mjs';
 
 const raw = {
@@ -35,6 +35,11 @@ test('outdated tags are ignored', () => {
 test('filterMaps: edition, search, filters and sorts', () => {
   assert.deepEqual(filterMaps(maps, { ed: 2 }).map((m) => m.id), [76]);
   assert.deepEqual(filterMaps(maps, { q: 'elliott' }).map((m) => m.id), [1, 76]);
+  assert.deepEqual(filterMaps(maps, { q: '1' }).map((m) => m.id), [1]);
+  assert.deepEqual(filterMaps(maps, { q: '#76' }).map((m) => m.id), [76]);
+  assert.deepEqual(filterMaps(maps, { q: '7' }).map((m) => m.id), []);
+  assert.deepEqual(filterMaps(maps, { q: '#2' }).map((m) => m.id), [2]);
+  assert.deepEqual(filterMaps(buildMaps({ ...raw, tas: { u76: [{ by: 'Player1', t: 1, id: 9 }] } }), { q: '1' }).map((m) => m.id), [1, 76]);
   assert.deepEqual(filterMaps(maps, { filter: 'none' }).map((m) => m.id), [2]);
   assert.deepEqual(filterMaps(maps, { filter: 'Noseboost' }).map((m) => m.id), [1]);
   assert.deepEqual(filterMaps(maps, { sort: 'gap' }).map((m) => m.id), [1, 76, 2]);
@@ -61,6 +66,10 @@ test('playerSummary and runnerBoard', () => {
   assert.deepEqual(s.perEdition, [{ e: 1, n: 1 }, { e: 2, n: 1 }]);
   assert.deepEqual(playerSummary(maps, 'Arne').wrs.map((m) => m.id), [1, 76]);
   assert.deepEqual(runnerBoard(maps).map((r) => r.n), ['Elliott']);
+  const slow = buildMaps({ ...raw, tas: { ...raw.tas, u2: [{ by: 'Elliott', t: 9500, id: 13 }] } });
+  assert.equal(playerSummary(slow, 'Elliott').saved, (8055 - 14168) + (15000 - 20000));
+  assert.equal(runnerBoard(slow)[0].saved, (8055 - 14168) + (15000 - 20000));
+  assert.equal(savedSum(slow), (8055 - 14168) + (15000 - 20000));
 });
 
 test('topBySaved ranks by saved % and filters by category', () => {
