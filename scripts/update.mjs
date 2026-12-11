@@ -6,6 +6,7 @@ import { videoLinks } from './lib/tmtas.mjs';
 import { replayDates, categoryDates } from './lib/dates.mjs';
 import { newRuns, buildPayload, postWebhook } from './lib/discord.mjs';
 import { tmioGet, tmtasGet, isWrResponse } from './lib/http.mjs';
+import { guardRuns, unposted, remember } from './lib/guards.mjs';
 
 const CLUB = 3074;
 const CAMPAIGNS = {
@@ -58,7 +59,7 @@ let requests = 0;
 async function fetchMapTas(m) {
   requests++;
   const j = await tget('/tick/leaderboard?map_uid=' + m.uid);
-  if (!j) return false;
+  if (!j || !Array.isArray(j.records)) return false;
   // Backfill upload dates from data we fetch anyway (records / categories carry them when TMTAS sends one)
   const recDates = replayDates((j.records || []).map((r) => ({ ...r, id: Number(new URL(r.replay_url).searchParams.get('id')) })));
   for (const [id, d] of Object.entries(recDates)) dates[id] ??= d;
@@ -78,7 +79,11 @@ async function fetchMapTas(m) {
     if (c) { vids = videoLinks(c); for (const [id, d] of Object.entries(categoryDates(c))) dates[id] ??= d; }
   }
   for (const r of runs) if (vids[r.id]) r.video = vids[r.id];
-  if (runs.length) tas[m.uid] = runs; else delete tas[m.uid];
+  // An empty or much shorter list is far more often a TMTAS hiccup than real deletions: keep what we had
+  // (a manual --full-tas run trusts TMTAS, for when runs really were deleted)
+  const g = guardRuns(tas[m.uid], runs, { force: process.argv.includes('--full-tas') });
+  if (g.kept) console.warn(`TAS: map #${m.id} came back with ${runs.length} of ${tas[m.uid].length} runs, keeping the saved ones`);
+  if (g.runs.length) tas[m.uid] = g.runs; else delete tas[m.uid];
   return true;
 }
 
@@ -159,13 +164,18 @@ console.log(`TAS: ${Object.keys(tas).length} maps with runs, ${requests} TMTAS r
 
 // Post new TAS runs to Discord right away, before the slow WR refresh (up to 10 min).
 // Gap vs WR uses the last saved WRs. Webhook URL only from the env; a failure never fails the job.
-const fresh = newRuns(tasBefore, tas);
+// Runs already posted are remembered in .state (Actions cache, saved even when the job fails),
+// so a run whose tas.json commit was lost is not posted a second time.
+const fresh = unposted(newRuns(tasBefore, tas), tstate.posted);
 const hook = process.env.DISCORD_TAS_WEBHOOK;
 console.log(`Discord: ${fresh.length} new TAS runs`);
 if (!hook) console.log('Discord: no webhook set');
 else if (fresh.length) {
   const body = buildPayload(fresh, { maps, tas, wr: await readJson('data/wr.json', {}) });
-  if (body) await postWebhook(hook, body);
+  if (body && await postWebhook(hook, body)) {
+    tstate.posted = remember(tstate.posted, fresh.map((f) => f.run.id));
+    await writeFile('.state/tmtas_state.json', JSON.stringify(tstate));
+  }
 }
 
 // 3. Human WRs from Trackmania.io — rate limited, so each run gets a time budget

@@ -10,6 +10,7 @@
 // (the sheet paints it red via the "outdated" columns of data/sheet_extra.csv).
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseCsv } from './lib/csv.mjs';
+import { missingColumns, SHEET_MAPS_COLS, SHEET_COMP_COLS } from './lib/guards.mjs';
 
 const rd = async (f, d) => { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return d; } };
 const cfg = await rd('data/gsheet.json', null);
@@ -22,12 +23,15 @@ async function tab(gid) {
   if (!res.ok || /^\s*<(!doctype|html)/i.test(text)) throw new Error(`sheet tab ${gid}: HTTP ${res.status} (is the sheet shared "anyone with the link can view"?)`);
   const [head, ...rows] = parseCsv(text);
   const ix = (name) => head.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase());
-  return { rows, ix };
+  return { head: head || [], rows, ix };
 }
 
 let maps, comp;
 try { maps = await tab(cfg.mapsGid); comp = cfg.compGid != null ? await tab(cfg.compGid) : null; }
 catch (e) { console.warn('gsheet: ' + e.message + ' — keeping previous tags/videos'); process.exit(0); }
+// A renamed or deleted column would read as "no tags / no videos" and wipe them: stop instead.
+const missing = [...missingColumns(maps.head, SHEET_MAPS_COLS).map((c) => 'Maps: ' + c), ...(comp ? missingColumns(comp.head, SHEET_COMP_COLS).map((c) => 'Compilations: ' + c) : [])];
+if (missing.length) { console.warn(`gsheet: missing column(s) ${missing.join(', ')} — keeping previous tags/videos`); process.exit(0); }
 
 const mapList = await rd('data/maps.json', []);
 const tas = await rd('data/tas.json', {});
