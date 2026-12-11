@@ -5,8 +5,8 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { videoLinks } from './lib/tmtas.mjs';
 import { replayDates, categoryDates } from './lib/dates.mjs';
 import { newRuns, buildPayload, postWebhook } from './lib/discord.mjs';
+import { tmioGet, tmtasGet, isWrResponse } from './lib/http.mjs';
 
-const UA = 'KackyReloadedProject/1.0 (github.com/Kacky-Reloaded-Project; TAS tracker)';
 const CLUB = 3074;
 const CAMPAIGNS = {
   1: [4398, 4399, 4400], 2: [13182, 13183, 13184], 3: [29580, 29581, 29583],
@@ -15,20 +15,6 @@ const CAMPAIGNS = {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const strip = (s) => (s || '').replace(/\$([0-9a-f]{3}|[a-z$<>])/gi, '').trim();
-
-async function tmio(path, tries = 8) {
-  for (let i = 0; i < tries; i++) {
-    const res = await fetch('https://trackmania.io/api' + path, { headers: { 'User-Agent': UA } });
-    if (res.status === 429) { // rate limited: wait exactly as long as the API asks
-      await sleep((Number(res.headers.get('retry-after')) || 10) * 1000 + 500);
-      continue;
-    }
-    const j = await res.json().catch(() => ({}));
-    if (!j.error) return j;
-    await sleep(5000);
-  }
-  throw new Error('tm.io failed ' + path);
-}
 
 async function readJson(f, d) { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return d; } }
 
@@ -44,7 +30,7 @@ if (!maps.length || !('file' in maps[0]) || process.argv.includes('--maps')) {
   for (const ed in CAMPAIGNS) {
     for (let p = 0; p < 3; p++) {
       const id = CAMPAIGNS[ed][p];
-      const c = await tmio(`/campaign/${CLUB}/${id}`);
+      const c = await tmioGet(`/campaign/${CLUB}/${id}`);
       c.playlist.forEach((m, i) => maps.push({
         id: (ed - 1) * 75 + p * 25 + i + 1, ed: +ed, part: p + 1, uid: m.mapUid,
         name: strip(m.name), author: m.authorplayer?.name || '', at: m.authorScore,
@@ -60,8 +46,7 @@ if (!maps.length || !('file' in maps[0]) || process.argv.includes('--maps')) {
 // 2. TAS runs from TMTAS Exchange — incremental to keep requests minimal:
 //    1 request lists uploads since the last check; only maps with new uploads are re-fetched.
 //    A full 525-map sweep runs once a day as a safety net (deleted/edited runs).
-const TMTAS = 'https://tmtas.exchange/api';
-const tget = (path) => fetch(TMTAS + path, { headers: { 'User-Agent': UA } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const tget = (path) => tmtasGet(path); // null on failure or timeout
 const tstate = await readJson('.state/tmtas_state.json', await readJson('data/tmtas_state.json', { lastCheck: 0, lastFull: 0, tracks: {} }));
 const tas = await readJson('data/tas.json', {});
 const tasBefore = JSON.parse(JSON.stringify(tas)); // to spot new runs for the Discord post
@@ -118,6 +103,7 @@ const indexTracks = () => { trackOf = {}; for (const [t, n] of Object.entries(ts
 indexTracks();
 
 const now = Math.floor(Date.now() / 1000);
+let cursorOk = true; // false if the incremental /replays request failed: keep lastCheck so nothing is skipped
 // `videos`: one full sweep the first time this runs with video links, so every run gets its link right away
 const full = process.argv.includes('--full-tas') || now - tstate.lastFull > 86400 || !tstate.lastCheck || !tstate.videos;
 if (full) {
@@ -131,7 +117,10 @@ if (full) {
   requests++;
   // TMTAS `date` is the run's own date, which uploaders often set hours or days back,
   // so look 2 days back; runs we already have are filtered out by id below.
-  const recent = (await tget(`/replays?minDate=${tstate.lastCheck - 2 * 86400}`)) || [];
+  const got = await tget(`/replays?minDate=${tstate.lastCheck - 2 * 86400}`);
+  cursorOk = Array.isArray(got);
+  if (!cursorOk) console.warn('TAS: /replays request failed, keeping lastCheck');
+  const recent = cursorOk ? got : [];
   for (const r of recent) dates[r.id] = r.date;
   const known = new Set(Object.values(tas).flat().map((r) => r.id));
   const fresh = recent.filter((r) => !known.has(r.id));
@@ -163,7 +152,7 @@ for (const [uid] of stillUndated.slice(0, 10)) {
   for (const r of (await tget(`/replays?tmx_id=${m.tmx}`)) || []) if (r.date) dates[r.id] = r.date;
 }
 await writeFile('data/tas_dates.json', JSON.stringify(dates));
-tstate.lastCheck = now;
+if (cursorOk) tstate.lastCheck = now;
 await writeFile('data/tas.json', JSON.stringify(tas));
 await writeFile('.state/tmtas_state.json', JSON.stringify(tstate));
 console.log(`TAS: ${Object.keys(tas).length} maps with runs, ${requests} TMTAS requests this run`);
@@ -197,8 +186,9 @@ let nChecked = 0;
 for (const m of queue) {
   if (Date.now() - t0 > BUDGET) break;
   try {
-    const j = await tmio(`/leaderboard/${m.lb}/${m.uid}?offset=0&length=1`);
-    const t = j.tops?.[0];
+    const j = await tmioGet(`/leaderboard/${m.lb}/${m.uid}?offset=0&length=1`);
+    if (!isWrResponse(j)) throw new Error('tm.io: no tops for ' + m.uid); // not a real check: stay queued
+    const t = j.tops[0];
     if (t) wr[m.uid] = { t: t.time, by: t.player?.name, date: (t.timestamp || '').slice(0, 10) };
     checked[m.uid] = Date.now();
     nChecked++;
