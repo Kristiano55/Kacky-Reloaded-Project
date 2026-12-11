@@ -1,0 +1,119 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFile, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { refreshCandidates, dataJobDone, staleness, decide, alertBody, issueBody, LABEL } from '../scripts/lib/stale.mjs';
+import { run } from '../scripts/stale_check.mjs';
+
+const now = Date.parse('2026-12-11T12:00:00Z');
+const hAgo = (h) => new Date(now - h * 3600e3).toISOString();
+const repo = 'me/kacky';
+
+test('staleness: fresh, refresh > 6 h, data > 24 h, missing', () => {
+  assert.deepEqual(staleness({ lastRefresh: hAgo(5.9), lastData: hAgo(23), now }), { stale: false, reasons: [] });
+  const r = staleness({ lastRefresh: hAgo(7), lastData: hAgo(1), now });
+  assert.equal(r.stale, true);
+  assert.match(r.reasons[0], /refresh finished 7 h ago/);
+  const d = staleness({ lastRefresh: hAgo(1), lastData: hAgo(72), now });
+  assert.equal(d.reasons.length, 1);
+  assert.match(d.reasons[0], /Data last changed 3 days ago/);
+  const m = staleness({ lastRefresh: null, lastData: undefined, now });
+  assert.equal(m.reasons.length, 2);
+  assert.match(m.reasons.join(' '), /No successful data refresh.*updated\.json is missing/);
+});
+
+test('refreshCandidates keeps successful non-push runs, newest first; dataJobDone reads the data job', () => {
+  const runs = [
+    { id: 1, conclusion: 'success', event: 'schedule', updated_at: hAgo(3) },
+    { id: 2, conclusion: 'success', event: 'push', updated_at: hAgo(1) },
+    { id: 3, conclusion: 'failure', event: 'workflow_dispatch', updated_at: hAgo(1) },
+    { id: 4, conclusion: 'success', event: 'workflow_dispatch', updated_at: hAgo(2) },
+    { id: 5, conclusion: null, event: 'schedule', updated_at: hAgo(0) },
+  ];
+  assert.deepEqual(refreshCandidates(runs).map((r) => r.id), [4, 1]);
+  assert.equal(dataJobDone([{ name: 'gate', conclusion: 'success' }, { name: 'data', conclusion: 'skipped', completed_at: 'x' }]), null);
+  assert.equal(dataJobDone([{ name: 'data', conclusion: 'success', completed_at: 'T' }]), 'T');
+});
+
+test('decide: open once, stay quiet while open, close when fresh', () => {
+  assert.equal(decide({ stale: true, openIssue: null }), 'open');
+  assert.equal(decide({ stale: true, openIssue: { number: 1 } }), 'none');
+  assert.equal(decide({ stale: false, openIssue: { number: 1 } }), 'close');
+  assert.equal(decide({ stale: false, openIssue: undefined }), 'none');
+});
+
+test('alertBody and issueBody: reasons, Actions link, no pings', () => {
+  const b = alertBody(['a @everyone'], { repo });
+  assert.deepEqual(b.allowed_mentions, { parse: [] });
+  assert.match(b.content, /stale[\s\S]*- a @everyone[\s\S]*github\.com\/me\/kacky\/actions\/workflows\/update\.yml/);
+  assert.ok(b.content.length < 2000);
+  assert.match(issueBody(['x'], { repo }), /- x[\s\S]*actions\/workflows\/update\.yml/);
+});
+
+// fake GitHub API: records calls, answers by path
+function fakeGh({ runs = [], jobs = {}, issues = [] }) {
+  const calls = [];
+  const f = async (url, opt) => {
+    const path = url.replace(`https://api.github.com/repos/${repo}`, '');
+    calls.push(`${opt.method} ${path}`);
+    const ok = (body, status = 200) => ({ ok: true, status, json: async () => body });
+    if (path.startsWith('/actions/workflows/')) return ok({ workflow_runs: runs });
+    const j = path.match(/^\/actions\/runs\/(\d+)\/jobs/);
+    if (j) return ok({ jobs: jobs[j[1]] || [] });
+    if (path.startsWith('/issues?')) return ok(issues);
+    if (path === '/labels') return { ok: false, status: 422 };
+    if (path === '/issues') return ok({ number: 7 }, 201);
+    return ok({});
+  };
+  return { f, calls };
+}
+
+async function check(gh, { at = hAgo(1), hook = 'https://secret-hook' } = {}) {
+  const dir = await mkdtemp(join(tmpdir(), 'stale-'));
+  const dataFile = join(dir, 'updated.json');
+  await writeFile(dataFile, JSON.stringify({ at }));
+  const posts = [], logs = [], log = console.log;
+  console.log = (m) => logs.push(m);
+  try {
+    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_TAS_WEBHOOK: hook }, fetch: gh.f, now, dataFile, post: async (url, body) => posts.push({ url, body }) });
+    return { action, posts, logs: logs.join('\n') };
+  } finally { console.log = log; }
+}
+
+const okRun = (id, h) => ({ id, conclusion: 'success', event: 'schedule', updated_at: hAgo(h) });
+const dataJob = (h) => [{ name: 'data', conclusion: 'success', completed_at: hAgo(h) }];
+
+test('run: stale with no open issue opens one and posts once, without logging the webhook', async () => {
+  const gh = fakeGh({ runs: [okRun(2, 1), okRun(1, 8)], jobs: { 2: [{ name: 'data', conclusion: 'skipped' }], 1: dataJob(8) } });
+  const r = await check(gh);
+  assert.equal(r.action, 'open');
+  assert.ok(gh.calls.includes('GET /actions/runs/2/jobs') && gh.calls.includes('POST /labels') && gh.calls.includes('POST /issues'));
+  assert.equal(r.posts.length, 1);
+  assert.equal(r.posts[0].url, 'https://secret-hook');
+  assert.doesNotMatch(r.logs, /secret-hook/);
+});
+
+test('run: stale with an open issue does nothing; fresh with an open issue comments and closes', async () => {
+  const stale = fakeGh({ runs: [okRun(1, 8)], jobs: { 1: dataJob(8) }, issues: [{ number: 3 }] });
+  const a = await check(stale);
+  assert.equal(a.action, 'none');
+  assert.equal(a.posts.length, 0);
+  assert.ok(!stale.calls.some((c) => c.startsWith('POST') || c.startsWith('PATCH')));
+
+  const fresh = fakeGh({ runs: [okRun(1, 1)], jobs: { 1: dataJob(1) }, issues: [{ number: 3 }] });
+  const b = await check(fresh);
+  assert.equal(b.action, 'close');
+  assert.ok(fresh.calls.includes('POST /issues/3/comments') && fresh.calls.includes('PATCH /issues/3'));
+  assert.equal(b.posts.length, 0);
+});
+
+test('run: API failure skips quietly; no webhook means no post', async () => {
+  const r = await check({ f: async () => ({ ok: false, status: 500 }), calls: [] });
+  assert.equal(r.action, 'error');
+  const n = await check(fakeGh({}), { hook: '' });
+  assert.equal(n.action, 'open');
+  assert.equal(n.posts.length, 0);
+  assert.match(n.logs, /no Discord webhook/);
+  assert.equal(LABEL, 'stale-data');
+});

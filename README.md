@@ -35,6 +35,7 @@ The data job commits only when a record actually changes; deploys run the checks
 | `js/views/*.js` | One file per part of the page: overview, grid, latest, mapPage, playerPage, stats, videos |
 | `scripts/update.mjs` | Fetches WRs (Trackmania.io, rate-limited, oldest first) and TAS runs (TMTAS, incremental) |
 | `scripts/lib/discord.mjs` | Posts new TAS runs to Discord (repo secret `DISCORD_TAS_WEBHOOK`; skipped when unset) |
+| `scripts/stale_check.mjs` | Hourly (`stale.yml`): when no refresh succeeded for 6 h or data hasn't changed for 24 h, opens one `stale-data` issue and posts to Discord (`DISCORD_ALERT_WEBHOOK`, else `DISCORD_TAS_WEBHOOK`); closes it on recovery |
 | `scripts/gsheet_sync.mjs` | Reads tags and videos from the Google Sheet |
 | `scripts/build_pages.mjs` | Share pages `m/`, `p/` and the CSV feeds the sheet imports (deploy time, not committed) |
 | `scripts/bundle.mjs` | Deploy: builds `_site/` (esbuild bundle + minified CSS + only the files visitors need) |

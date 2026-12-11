@@ -1,0 +1,49 @@
+// Stale-data alert: pure logic for scripts/stale_check.mjs (unit-tested).
+export const LABEL = 'stale-data';
+const H = 3600e3;
+
+const ago = (ms) => (ms < 48 * H ? `${Math.round(ms / H)} h` : `${Math.round(ms / (24 * H))} days`);
+const time = (s) => { const t = Date.parse(s ?? ''); return Number.isNaN(t) ? null : t; };
+
+/** Successful, non-push update.yml runs, newest first (by updated_at). Only these can be refreshes. */
+export const refreshCandidates = (runs) => (runs || [])
+  .filter((r) => r.conclusion === 'success' && r.event !== 'push' && time(r.updated_at) != null)
+  .sort((a, b) => time(b.updated_at) - time(a.updated_at));
+
+/** When the run's `data` job finished, or null if it didn't succeed (e.g. the gate stood down). */
+export const dataJobDone = (jobs) => {
+  const j = (jobs || []).find((x) => x.name === 'data');
+  return j?.conclusion === 'success' ? j.completed_at : null;
+};
+
+/** Stale when the last refresh finished > refreshHours ago (or never), or data/updated.json is > dataHours old. */
+export function staleness({ lastRefresh, lastData, now = Date.now(), refreshHours = 6, dataHours = 24 }) {
+  const reasons = [];
+  const r = time(lastRefresh), d = time(lastData);
+  if (r == null) reasons.push('No successful data refresh found in the recent update.yml runs.');
+  else if (now - r > refreshHours * H) reasons.push(`Last successful data refresh finished ${ago(now - r)} ago (${lastRefresh}).`);
+  if (d == null) reasons.push('data/updated.json is missing or unreadable.');
+  else if (now - d > dataHours * H) reasons.push(`Data last changed ${ago(now - d)} ago (${lastData}).`);
+  return { stale: reasons.length > 0, reasons };
+}
+
+/** 'open' a new alert, 'close' the open one, or 'none' (fresh, or already alerted). */
+export const decide = ({ stale, openIssue }) => (stale ? (openIssue ? 'none' : 'open') : (openIssue ? 'close' : 'none'));
+
+const actions = (repo) => `https://github.com/${repo}/actions/workflows/update.yml`;
+
+/** Discord webhook body: plain text, no pings. */
+export const alertBody = (reasons, { repo }) => ({
+  content: ['**Kacky Reloaded: site data is stale**', ...reasons.map((r) => `- ${r}`), `<${actions(repo)}>`].join('\n').slice(0, 1900),
+  allowed_mentions: { parse: [] },
+});
+
+export const issueTitle = () => 'Site data is stale';
+
+export const issueBody = (reasons, { repo }) => [
+  'The stale-data check found:', '', ...reasons.map((r) => `- ${r}`), '',
+  `Update runs: ${actions(repo)}`, '',
+  'This issue closes itself once data is updating again.',
+].join('\n');
+
+export const recoveredComment = () => 'Data is updating again. Closing.';
