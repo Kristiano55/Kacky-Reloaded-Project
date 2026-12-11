@@ -7,6 +7,7 @@ import { replayDates, categoryDates } from './lib/dates.mjs';
 import { newRuns, buildPayload, postWebhook } from './lib/discord.mjs';
 import { tmioGet, tmtasGet, isWrResponse } from './lib/http.mjs';
 import { guardRuns, unposted, remember } from './lib/guards.mjs';
+import { replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps } from './lib/update.mjs';
 
 const CLUB = 3074;
 const CAMPAIGNS = {
@@ -15,7 +16,6 @@ const CAMPAIGNS = {
   7: [164289, 164293, 164294],
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const strip = (s) => (s || '').replace(/\$([0-9a-f]{3}|[a-z$<>])/gi, '').trim();
 
 async function readJson(f, d) { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return d; } }
 
@@ -31,13 +31,7 @@ if (!maps.length || !('file' in maps[0]) || process.argv.includes('--maps')) {
   for (const ed in CAMPAIGNS) {
     for (let p = 0; p < 3; p++) {
       const id = CAMPAIGNS[ed][p];
-      const c = await tmioGet(`/campaign/${CLUB}/${id}`);
-      c.playlist.forEach((m, i) => maps.push({
-        id: (ed - 1) * 75 + p * 25 + i + 1, ed: +ed, part: p + 1, uid: m.mapUid,
-        name: strip(m.name), author: m.authorplayer?.name || '', at: m.authorScore,
-        lb: c.leaderboarduid, campaign: id, thumb: m.thumbnailUrl || '',
-        file: m.fileUrl || '', tmx: m.exchangeid || 0,
-      }));
+      maps.push(...campaignMaps(await tmioGet(`/campaign/${CLUB}/${id}`), +ed, p + 1, id));
       await sleep(1500);
     }
   }
@@ -59,15 +53,11 @@ let requests = 0;
 async function fetchMapTas(m) {
   requests++;
   const j = await tget('/tick/leaderboard?map_uid=' + m.uid);
-  if (!j || !Array.isArray(j.records)) return false;
+  const runs = parseLeaderboard(j);
+  if (!runs) return false; // failed request: keep what we have
   // Backfill upload dates from data we fetch anyway (records / categories carry them when TMTAS sends one)
-  const recDates = replayDates((j.records || []).map((r) => ({ ...r, id: Number(new URL(r.replay_url).searchParams.get('id')) })));
+  const recDates = replayDates(j.records.map((r) => ({ ...r, id: replayId(r.replay_url) })));
   for (const [id, d] of Object.entries(recDates)) dates[id] ??= d;
-  const cats = Object.fromEntries((j.categories || []).map((c) => [c.id, c.name]));
-  const runs = (j.records || []).map((r) => ({
-    by: r.name, t: r.time_ms, replay: r.replay_url,
-    id: Number(new URL(r.replay_url).searchParams.get('id')), cat: cats[r.category_id] || '',
-  }));
   // Video attached to a run on TMTAS (only /leaderboardCategories has it, keyed by TMTAS track id).
   // If that request fails, keep the links we already had.
   const prev = Object.fromEntries((tas[m.uid] || []).filter((r) => r.video).map((r) => [r.id, r.video]));
@@ -94,9 +84,8 @@ async function refreshTracks() {
     const j = await tget(`/tracks?exchange=tm2020&name=${encodeURIComponent('Kacky Reloaded')}&amount=50&fromResultIndex=${from}`);
     const res = j?.results || [];
     for (const t of res) {
-      // Match on the map uid first; the name can carry a suffix like "#12 [v2]"
-      const n = byUid[t.uid]?.id ?? Number(String(t.track_name || '').match(/Kacky Reloaded #(\d+)(?!\d)/i)?.[1]);
-      if (byId[n]) tstate.tracks[t.track_id] = n;
+      const n = trackMapId(t, byUid, byId);
+      if (n) tstate.tracks[t.track_id] = n;
     }
     if (res.length < 50 || from + 50 > (j?.total || 0)) break;
   }
@@ -110,7 +99,7 @@ indexTracks();
 const now = Math.floor(Date.now() / 1000);
 let cursorOk = true; // false if the incremental /replays request failed: keep lastCheck so nothing is skipped
 // `videos`: one full sweep the first time this runs with video links, so every run gets its link right away
-const full = process.argv.includes('--full-tas') || now - tstate.lastFull > 86400 || !tstate.lastCheck || !tstate.videos;
+const full = isFullSweep(tstate, now, process.argv.includes('--full-tas'));
 if (full) {
   // Video links need each map's TMTAS track id: look them up once if any map with runs lacks one
   if (maps.some((m) => tas[m.uid] && !trackOf[m.id])) { await refreshTracks(); indexTracks(); }
@@ -120,22 +109,20 @@ if (full) {
   console.log('TAS: full sweep');
 } else {
   requests++;
-  // TMTAS `date` is the run's own date, which uploaders often set hours or days back,
-  // so look 2 days back; runs we already have are filtered out by id below.
-  const got = await tget(`/replays?minDate=${tstate.lastCheck - 2 * 86400}`);
+  // TMTAS `date` is the run's own date, which uploaders often backdate; runs we already have are skipped by id
+  const got = await tget(`/replays?minDate=${replaysSince(tstate.lastCheck)}`);
   cursorOk = Array.isArray(got);
   if (!cursorOk) console.warn('TAS: /replays request failed, keeping lastCheck');
   const recent = cursorOk ? got : [];
   for (const r of recent) dates[r.id] = r.date;
-  const known = new Set(Object.values(tas).flat().map((r) => r.id));
-  const fresh = recent.filter((r) => !known.has(r.id));
+  const fresh = newUploads(recent, tas);
   if (fresh.some((r) => !(r.track_id in tstate.tracks))) {
     await refreshTracks();
     // anything still unknown is not a Kacky Reloaded map: remember that too
     for (const r of fresh) if (!(r.track_id in tstate.tracks)) tstate.tracks[r.track_id] = 0;
     indexTracks();
   }
-  const ids = [...new Set(fresh.map((r) => tstate.tracks[r.track_id]).filter(Boolean))];
+  const ids = mapsToCheck(fresh, tstate.tracks);
   for (const id of ids) await fetchMapTas(byId[id]);
   console.log(`TAS: ${fresh.length} new uploads, ${ids.length} Kacky maps re-checked`);
 }
@@ -186,11 +173,7 @@ const checked = await readJson('.state/wr_checked.json', Object.fromEntries(Obje
 for (const w of Object.values(wr)) delete w.c;
 // Maps whose WR moved in the last 30 days are checked every run; the rest take turns, oldest check first,
 // WR_PER_RUN maps per run (default 130: every map at least every ~2 h at two runs an hour).
-const PER_RUN = Number(process.env.WR_PER_RUN || 130);
-const hotSince = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
-const hot = (m) => (wr[m.uid]?.date || '') >= hotSince;
-const hotMaps = maps.filter(hot);
-const queue = [...hotMaps, ...maps.filter((m) => !hot(m)).sort((a, b) => (checked[a.uid] || 0) - (checked[b.uid] || 0)).slice(0, PER_RUN)];
+const { hot: hotMaps, queue } = wrQueue(maps, wr, checked, { perRun: Number(process.env.WR_PER_RUN || 130) });
 const t0 = Date.now();
 let nChecked = 0;
 for (const m of queue) {
@@ -198,8 +181,8 @@ for (const m of queue) {
   try {
     const j = await tmioGet(`/leaderboard/${m.lb}/${m.uid}?offset=0&length=1`);
     if (!isWrResponse(j)) throw new Error('tm.io: no tops for ' + m.uid); // not a real check: stay queued
-    const t = j.tops[0];
-    if (t) wr[m.uid] = { t: t.time, by: t.player?.name, date: (t.timestamp || '').slice(0, 10) };
+    const w = wrEntry(j.tops[0]);
+    if (w) wr[m.uid] = w;
     checked[m.uid] = Date.now();
     nChecked++;
   } catch (e) { console.warn(e.message); }

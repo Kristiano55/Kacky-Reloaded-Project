@@ -1,0 +1,76 @@
+// The decisions scripts/update.mjs makes: new uploads, full sweep, WR queue, parsing API answers.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps,
+} from '../scripts/lib/update.mjs';
+
+const DAY = 86400;
+
+test('parseLeaderboard turns records into runs, null when the answer has no records list', () => {
+  const j = {
+    categories: [{ id: 1, name: 'Unrestricted' }],
+    records: [{ name: 'X', time_ms: 900, replay_url: 'https://tmtas.exchange/api/replay?id=7', category_id: 1 },
+      { name: 'Y', time_ms: 950, replay_url: 'https://tmtas.exchange/api/replay?id=8', category_id: 2 }],
+  };
+  assert.deepEqual(parseLeaderboard(j), [
+    { by: 'X', t: 900, replay: 'https://tmtas.exchange/api/replay?id=7', id: 7, cat: 'Unrestricted' },
+    { by: 'Y', t: 950, replay: 'https://tmtas.exchange/api/replay?id=8', id: 8, cat: '' },
+  ]);
+  assert.deepEqual(parseLeaderboard({ records: [] }), []);
+  assert.equal(parseLeaderboard(null), null);
+  assert.equal(parseLeaderboard({ error: 'x' }), null);
+  assert.equal(replayId('https://tmtas.exchange/api/replay?id=42'), 42);
+});
+
+test('isFullSweep: on request, once a day, on the first run, before video links', () => {
+  const now = 10 * DAY;
+  const ok = { lastCheck: now - 1800, lastFull: now - 3600, videos: 1 };
+  assert.equal(isFullSweep(ok, now), false);
+  assert.equal(isFullSweep(ok, now, true), true);
+  assert.equal(isFullSweep({ ...ok, lastFull: now - DAY - 1 }, now), true);
+  assert.equal(isFullSweep({ ...ok, lastCheck: 0 }, now), true);
+  assert.equal(isFullSweep({ ...ok, videos: undefined }, now), true);
+  assert.equal(isFullSweep({ lastCheck: 0, tracks: {} }, now), true);
+});
+
+test('new uploads: look 2 days back, skip runs already saved, map only Kacky tracks', () => {
+  assert.equal(replaysSince(10 * DAY), 8 * DAY);
+  const tas = { u1: [{ id: 7 }], u2: [{ id: 8 }] };
+  const recent = [{ id: 7, track_id: 'a' }, { id: 9, track_id: 'a' }, { id: 10, track_id: 'b' }, { id: 11, track_id: 'c' }, { id: 12, track_id: 'a' }];
+  const fresh = newUploads(recent, tas);
+  assert.deepEqual(fresh.map((r) => r.id), [9, 10, 11, 12]);
+  assert.deepEqual(mapsToCheck(fresh, { a: 3, b: 0 }), [3]); // b: not a Kacky map, c: unknown
+  assert.deepEqual(newUploads(null, tas), []);
+});
+
+test('trackMapId matches by uid first, then by "#N" in the name', () => {
+  const byId = { 12: { id: 12 }, 120: { id: 120 } };
+  const byUid = { U: { id: 120 } };
+  assert.equal(trackMapId({ uid: 'U', track_name: 'Kacky Reloaded #12' }, byUid, byId), 120);
+  assert.equal(trackMapId({ uid: 'x', track_name: 'Kacky Reloaded #12 [v2]' }, byUid, byId), 12);
+  assert.equal(trackMapId({ uid: 'x', track_name: 'Kacky Reloaded #1234' }, byUid, byId), undefined);
+  assert.equal(trackMapId({ uid: 'x', track_name: 'Something else' }, byUid, byId), undefined);
+});
+
+test('wrQueue: recently changed WRs every run, then the longest-unchecked maps', () => {
+  const now = Date.parse('2026-12-11T12:00:00Z');
+  const maps = ['a', 'b', 'c', 'd', 'e'].map((uid, i) => ({ id: i + 1, uid }));
+  const wr = { a: { date: '2026-01-01' }, b: { date: '2026-12-01' }, c: { date: '2025-05-05' } };
+  const checked = { a: 300, c: 100, d: 200 }; // e never checked
+  const { hot, queue } = wrQueue(maps, wr, checked, { now, perRun: 2 });
+  assert.deepEqual(hot.map((m) => m.uid), ['b']);
+  assert.deepEqual(queue.map((m) => m.uid), ['b', 'e', 'c']);
+  assert.deepEqual(wrQueue(maps, wr, checked, { now, perRun: 0 }).queue.map((m) => m.uid), ['b']);
+});
+
+test('wrEntry and campaignMaps shape what is saved', () => {
+  assert.deepEqual(wrEntry({ time: 9000, player: { name: 'Zed' }, timestamp: '2026-01-01T10:00:00Z' }), { t: 9000, by: 'Zed', date: '2026-01-01' });
+  assert.equal(wrEntry(undefined), undefined);
+  const c = { leaderboarduid: 'L', playlist: [{ mapUid: 'u', name: '$f00Kacky $oReloaded #26', authorplayer: { name: 'A' }, authorScore: 1, thumbnailUrl: 't', fileUrl: 'f', exchangeid: 5 }, { mapUid: 'v', name: 'x', authorScore: 2 }] };
+  const [m, n] = campaignMaps(c, 2, 2, 99);
+  assert.deepEqual(m, { id: 101, ed: 2, part: 2, uid: 'u', name: 'Kacky Reloaded #26', author: 'A', at: 1, lb: 'L', campaign: 99, thumb: 't', file: 'f', tmx: 5 });
+  assert.equal(n.id, 102);
+  assert.equal(n.author, '');
+  assert.equal(n.tmx, 0);
+});

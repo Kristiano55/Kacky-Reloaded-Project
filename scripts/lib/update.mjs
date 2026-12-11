@@ -1,0 +1,58 @@
+// Decisions made by scripts/update.mjs, as pure functions (no network, no files) so they can be tested.
+
+const DAY = 86400;
+
+/** Replay id from a TMTAS replay URL (…/api/replay?id=123). */
+export const replayId = (url) => Number(new URL(url).searchParams.get('id'));
+
+/** Runs from a TMTAS /tick/leaderboard answer, or null when it has no records list (a failed request). */
+export function parseLeaderboard(j) {
+  if (!j || !Array.isArray(j.records)) return null;
+  const cats = Object.fromEntries((j.categories || []).map((c) => [c.id, c.name]));
+  return j.records.map((r) => ({ by: r.name, t: r.time_ms, replay: r.replay_url, id: replayId(r.replay_url), cat: cats[r.category_id] || '' }));
+}
+
+/** Whether this run re-checks every map: on request, once a day, on the first run, or before video links were tracked. */
+export const isFullSweep = (tstate, now, force = false) =>
+  force || now - (tstate.lastFull || 0) > DAY || !tstate.lastCheck || !tstate.videos;
+
+/** First upload date to ask TMTAS for. Uploaders often backdate runs, so look 2 days before the last check. */
+export const replaysSince = (lastCheck) => lastCheck - 2 * DAY;
+
+/** Uploads from /replays that aren't in tas.json yet (matched by replay id). */
+export function newUploads(recent, tas) {
+  const known = new Set(Object.values(tas).flat().map((r) => r.id));
+  return (recent || []).filter((r) => !known.has(r.id));
+}
+
+/** Map numbers to re-check for these uploads. `tracks`: TMTAS track id -> map # (0 = not a Kacky map). */
+export const mapsToCheck = (uploads, tracks) => [...new Set(uploads.map((r) => tracks[r.track_id]).filter(Boolean))];
+
+/** Map # for a TMTAS track: by map uid first, else "Kacky Reloaded #123" in the name (which may carry a suffix like " [v2]").
+ *  Returns undefined when the track isn't one of our maps. */
+export function trackMapId(t, byUid, byId) {
+  const n = byUid[t.uid]?.id ?? Number(String(t.track_name || '').match(/Kacky Reloaded #(\d+)(?!\d)/i)?.[1]);
+  return byId[n] ? n : undefined;
+}
+
+/** Maps whose WR to refresh this run: every map whose WR changed in the last 30 days,
+ *  then `perRun` of the rest, checked longest ago first. -> { hot, queue } */
+export function wrQueue(maps, wr, checked, { now = Date.now(), perRun = 130 } = {}) {
+  const since = new Date(now - 30 * DAY * 1000).toISOString().slice(0, 10);
+  const isHot = (m) => (wr[m.uid]?.date || '') >= since;
+  const hot = maps.filter(isHot);
+  const rest = maps.filter((m) => !isHot(m)).sort((a, b) => (checked[a.uid] || 0) - (checked[b.uid] || 0)).slice(0, perRun);
+  return { hot, queue: [...hot, ...rest] };
+}
+
+/** The WR entry stored for a Trackmania.io leaderboard top (undefined when the leaderboard is empty). */
+export const wrEntry = (top) => (top ? { t: top.time, by: top.player?.name, date: (top.timestamp || '').slice(0, 10) } : undefined);
+
+const strip = (s) => (s || '').replace(/\$([0-9a-f]{3}|[a-z$<>])/gi, '').trim();
+
+/** Maps of one campaign part (25 maps) from Trackmania.io, numbered across editions: KR1 #1 … KR7 #525. */
+export const campaignMaps = (c, ed, part, campaign) => c.playlist.map((m, i) => ({
+  id: (ed - 1) * 75 + (part - 1) * 25 + i + 1, ed, part, uid: m.mapUid,
+  name: strip(m.name), author: m.authorplayer?.name || '', at: m.authorScore,
+  lb: c.leaderboarduid, campaign, thumb: m.thumbnailUrl || '', file: m.fileUrl || '', tmx: m.exchangeid || 0,
+}));
