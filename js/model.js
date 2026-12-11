@@ -4,6 +4,9 @@
 export const EDITIONS = [1, 2, 3, 4, 5, 6, 7];
 export const CUTS = ['Normal cut', 'Uber', 'Noseboost'];
 
+/** Download link of a TMTAS Exchange replay. */
+export const replayUrl = (id) => `https://tmtas.exchange/api/replay?id=${id}`;
+
 /**
  * Combine data/*.json into one list of maps:
  * { ...map, wr, runs (fastest first), best, gap (ms, negative = TAS faster), cut, rating }
@@ -11,11 +14,12 @@ export const CUTS = ['Normal cut', 'Uber', 'Noseboost'];
  */
 export function buildMaps({ maps = [], wr = {}, tas = {}, classify = {} }) {
   return maps.map((m) => {
-    const runs = (tas[m.uid] || []).slice().sort((a, b) => a.t - b.t);
+    // data/site.json leaves out replay links that follow the usual pattern
+    const runs = (tas[m.uid] || []).map((r) => (r.replay ? r : { ...r, replay: replayUrl(r.id) })).sort((a, b) => a.t - b.t);
     const best = runs[0];
     const w = wr[m.uid]?.t ? wr[m.uid] : undefined;
     const c = classify[m.uid]?.outdated ? {} : classify[m.uid] || {};
-    return { ...m, wr: w, runs, best, gap: best && w ? best.t - w.t : null, cut: c.cut || '', rating: c.rating || '' };
+    return { name: `Kacky Reloaded #${m.id}`, ...m, wr: w, runs, best, gap: best && w ? best.t - w.t : null, cut: c.cut || '', rating: c.rating || '' };
   });
 }
 

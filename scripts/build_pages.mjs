@@ -6,6 +6,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fmt, esc, slug } from '../js/format.js';
 import { toCsv } from './lib/csv.mjs';
+import { siteData } from './lib/site.mjs';
 
 const BASE = process.env.SITE_URL || 'https://kristiano55.github.io/Kacky-Reloaded-Project';
 const rd = async (f, d) => { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return d; } };
@@ -81,15 +82,8 @@ await writeFile('data/sheet_extra.csv', toCsv(extra));
 console.log('sheet feeds: data/sheet_core.csv, data/sheet_extra.csv');
 
 // ---- data/site.json: everything the page needs in one request, only the fields it uses ----
-const dates = await rd('data/tas_dates.json', {});
-const updated = await rd('data/updated.json', {});
-const site = {
-  updated: updated.at || null,
-  maps: maps.map((m) => ({
-    id: m.id, ed: m.ed, uid: m.uid, name: m.name, author: m.author, at: m.at, campaign: m.campaign,
-    thumb: m.thumb, ts: existsSync(`thumbs/${m.id}.webp`) ? 1 : 0, tmx: m.tmx || 0, ...(m.tmx ? {} : { file: m.file }),
-  })),
-  wr, tas, classify, videos, dates,
-};
+const site = siteData({
+  maps, wr, tas, classify, videos, dates: await rd('data/tas_dates.json', {}), updated: (await rd('data/updated.json', {})).at || null,
+}, (id) => existsSync(`thumbs/${id}.webp`));
 await writeFile('data/site.json', JSON.stringify(site));
 console.log(`site data: data/site.json (${Math.round(JSON.stringify(site).length / 1024)} KB)`);
