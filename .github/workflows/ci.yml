@@ -1,19 +1,44 @@
 name: Check & test
 
-# Runs on pull requests so changes are checked before they're merged.
-# (Pushes to main are checked by the deploy job in update.yml.)
+# Runs on every push to main and on pull requests. All three checks always run,
+# so one failure doesn't hide another; the run summary lists which ones failed.
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm run -s check
-      - run: npm run -s lint
-      - run: npm test
+      - name: Syntax (npm run check)
+        id: syntax
+        run: npm run -s check
+      - name: Lint (eslint)
+        id: lint
+        if: ${{ !cancelled() }}
+        run: npx --yes eslint@10 . --format stylish
+      - name: Tests (npm test, spec output)
+        id: tests
+        if: ${{ !cancelled() }}
+        run: node --test --test-reporter=spec "tests/*.test.js"
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### Check & test"
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Syntax (\`npm run check\`) | ${{ steps.syntax.outcome == 'success' && '✅' || '❌' }} ${{ steps.syntax.outcome }} |"
+            echo "| Lint (\`npm run lint\`) | ${{ steps.lint.outcome == 'success' && '✅' || '❌' }} ${{ steps.lint.outcome }} |"
+            echo "| Tests (\`npm test\`) | ${{ steps.tests.outcome == 'success' && '✅' || '❌' }} ${{ steps.tests.outcome }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for s in "syntax:${{ steps.syntax.outcome }}" "lint:${{ steps.lint.outcome }}" "tests:${{ steps.tests.outcome }}"; do
+            [ "${s#*:}" = success ] || echo "::error title=${s%%:*} failed::${s%%:*} check failed, open that step's log for details"
+          done
