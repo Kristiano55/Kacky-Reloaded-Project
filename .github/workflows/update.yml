@@ -99,6 +99,19 @@ jobs:
         with:
           path: .state
           key: state-${{ github.run_id }}
+      # Every run saves a new state-<run id> copy; only the newest is ever restored.
+      # Keep the 3 newest as a fallback and delete the rest. Never fails the run.
+      - name: Delete old run-state cache copies
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=$(gh api "repos/${{ github.repository }}/actions/caches?key=state-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[3:][].id')
+          n=0
+          for id in $old; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" --silent && n=$((n+1)); done
+          echo "deleted $n old run-state cache copies"
       - name: Commit data (only when records actually changed)
         id: commit
         run: |
