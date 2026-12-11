@@ -93,6 +93,8 @@ jobs:
         run: pip install --quiet pillow && python3 scripts/thumbs.py
       - name: Read tags and videos from the Google Sheet
         run: node scripts/gsheet_sync.mjs
+      - name: Check data before saving (on a problem, keep the last good data)
+        run: node scripts/validate_data.mjs --against HEAD --revert ${{ inputs.full_tas && '--allow-deletions' || '' }}
       - name: Save run state
         if: always()
         uses: actions/cache/save@v6
@@ -146,7 +148,7 @@ jobs:
         with:
           node-version: 22
       - name: Check and test (a broken build never reaches the site)
-        run: npm run -s check && npm run -s lint && npm test
+        run: npm run -s check && npm run -s lint && npm test && node scripts/validate_data.mjs
       - name: Build share pages, sheet feeds and data/site.json
         run: node scripts/build_pages.mjs
       - name: Bundle and minify into _site/
