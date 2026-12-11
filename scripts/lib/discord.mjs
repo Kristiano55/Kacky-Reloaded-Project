@@ -64,7 +64,9 @@ export async function postWebhook(url, body, { fetch: f = globalThis.fetch, slee
         await sleep(Math.min(Number(j.retry_after) || 2, 60) * 1000);
         continue;
       }
-      console.log(`Discord: webhook HTTP ${res.status}`);
+      // Discord's error text (e.g. "Unknown Webhook", "Invalid Form Body") never contains the URL
+      const why = res.ok ? '' : ' ' + String(await res.text?.().catch(() => '') || '').slice(0, 300);
+      console.log(`Discord: webhook HTTP ${res.status}${why}`);
       return res.ok;
     }
   } catch { console.log('Discord: webhook request failed'); }

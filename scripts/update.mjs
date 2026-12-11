@@ -66,6 +66,7 @@ const tstate = await readJson('.state/tmtas_state.json', await readJson('data/tm
 const tas = await readJson('data/tas.json', {});
 const tasBefore = JSON.parse(JSON.stringify(tas)); // to spot new runs for the Discord post
 const byId = Object.fromEntries(maps.map((m) => [m.id, m]));
+const byUid = Object.fromEntries(maps.map((m) => [m.uid, m]));
 const dates = await readJson('data/tas_dates.json', {}); // replay id -> upload time (unix s), for "latest TASes"
 let requests = 0;
 
@@ -103,7 +104,8 @@ async function refreshTracks() {
     const j = await tget(`/tracks?exchange=tm2020&name=${encodeURIComponent('Kacky Reloaded')}&amount=50&fromResultIndex=${from}`);
     const res = j?.results || [];
     for (const t of res) {
-      const n = Number(String(t.track_name || '').match(/Kacky Reloaded #(\d+)\s*$/i)?.[1]);
+      // Match on the map uid first; the name can carry a suffix like "#12 [v2]"
+      const n = byUid[t.uid]?.id ?? Number(String(t.track_name || '').match(/Kacky Reloaded #(\d+)(?!\d)/i)?.[1]);
       if (byId[n]) tstate.tracks[t.track_id] = n;
     }
     if (res.length < 50 || from + 50 > (j?.total || 0)) break;
@@ -127,7 +129,9 @@ if (full) {
   console.log('TAS: full sweep');
 } else {
   requests++;
-  const recent = (await tget(`/replays?minDate=${tstate.lastCheck - 900}`)) || [];
+  // TMTAS `date` is the run's own date, which uploaders often set hours or days back,
+  // so look 2 days back; runs we already have are filtered out by id below.
+  const recent = (await tget(`/replays?minDate=${tstate.lastCheck - 2 * 86400}`)) || [];
   for (const r of recent) dates[r.id] = r.date;
   const known = new Set(Object.values(tas).flat().map((r) => r.id));
   const fresh = recent.filter((r) => !known.has(r.id));
@@ -164,6 +168,17 @@ await writeFile('data/tas.json', JSON.stringify(tas));
 await writeFile('.state/tmtas_state.json', JSON.stringify(tstate));
 console.log(`TAS: ${Object.keys(tas).length} maps with runs, ${requests} TMTAS requests this run`);
 
+// Post new TAS runs to Discord right away, before the slow WR refresh (up to 10 min).
+// Gap vs WR uses the last saved WRs. Webhook URL only from the env; a failure never fails the job.
+const fresh = newRuns(tasBefore, tas);
+const hook = process.env.DISCORD_TAS_WEBHOOK;
+console.log(`Discord: ${fresh.length} new TAS runs`);
+if (!hook) console.log('Discord: no webhook set');
+else if (fresh.length) {
+  const body = buildPayload(fresh, { maps, tas, wr: await readJson('data/wr.json', {}) });
+  if (body) await postWebhook(hook, body);
+}
+
 // 3. Human WRs from Trackmania.io — rate limited, so each run gets a time budget
 //    and refreshes the maps that were checked longest ago first.
 const BUDGET = Number(process.env.WR_BUDGET_MIN || 10) * 60_000;
@@ -194,11 +209,3 @@ await writeFile('data/wr.json', JSON.stringify(wr));
 await writeFile('.state/wr_checked.json', JSON.stringify(checked));
 console.log(`WR: refreshed ${nChecked}/${maps.length} (${hotMaps.length} recently changed + ${queue.length - hotMaps.length} oldest) in ${Math.round((Date.now() - t0) / 1000)}s`);
 
-// 4. Post new TAS runs to Discord (webhook URL only from the env; a failure never fails the job)
-const fresh = newRuns(tasBefore, tas);
-const hook = process.env.DISCORD_TAS_WEBHOOK;
-if (!hook) console.log('Discord: no webhook set');
-else if (fresh.length) {
-  const body = buildPayload(fresh, { maps, tas, wr });
-  if (body) await postWebhook(hook, body);
-}

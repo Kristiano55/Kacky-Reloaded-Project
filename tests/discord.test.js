@@ -47,6 +47,16 @@ test('postWebhook retries once on 429 and never throws', async () => {
   assert.equal(await postWebhook('', {}), false);
 });
 
+test('postWebhook logs Discord\'s error text but not the URL', async () => {
+  const logs = []; const log = console.log; console.log = (m) => logs.push(m);
+  try {
+    const ok = await postWebhook('https://secret-hook', {}, { fetch: async () => ({ status: 404, ok: false, text: async () => '{"message": "Unknown Webhook"}' }) });
+    assert.equal(ok, false);
+  } finally { console.log = log; }
+  assert.match(logs.join('\n'), /HTTP 404 .*Unknown Webhook/);
+  assert.doesNotMatch(logs.join('\n'), /secret-hook/);
+});
+
 test('replayDates reads unix and ISO dates', () => {
   assert.deepEqual(replayDates([{ id: 1, date: 1792781330 }, { id: 2, upload_date: '2026-10-01T00:00:00Z' }, { id: 3 }]), { 1: 1792781330, 2: 1790812800 });
   assert.deepEqual(categoryDates({ A: { replays: [{ id: 5, created_at: 1792781330000 }] } }), { 5: 1792781330 });
