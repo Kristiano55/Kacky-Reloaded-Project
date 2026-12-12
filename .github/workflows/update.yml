@@ -72,6 +72,7 @@ jobs:
         if: github.event_name == 'schedule' || inputs.fetch
         env:
           DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
+          SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
         run: node scripts/update.mjs ${{ inputs.full_tas && '--full-tas' || '' }}
       - name: Any replays without extracted inputs?
         id: need
@@ -171,6 +172,13 @@ jobs:
       - id: deploy_retry
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
+      # The sheet's Maps tab re-imports the new CSV feeds now instead of within ~1 h (no-op without the secret)
+      - name: Refresh the Google Sheet
+        if: steps.deploy.outcome == 'success' || steps.deploy_retry.outcome == 'success'
+        continue-on-error: true
+        env:
+          SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+        run: node scripts/sheet_refresh.mjs "${{ github.run_id }}-${{ github.run_attempt }}"
 
   # Keeps the 30-minute cycle going even when GitHub skips the cron schedule:
   # waits until 30 min after this run started, then starts the next run.

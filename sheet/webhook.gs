@@ -1,0 +1,70 @@
+/**
+ * Kacky Reloaded tracker: webhook for GitHub Actions alerts.
+ * Paste into the sheet (Extensions > Apps Script), then Deploy > New deployment > Web app,
+ * "Execute as: Me", "Who has access: Anyone". Put the web app URL in the repo secret SHEET_WEBHOOK.
+ *
+ * Events (JSON POST):
+ *   { type: 'runs',    at, rows: [[map#, edition, runner, time, rank, gap, category, video, link], ...] }
+ *   { type: 'alert',   at, kind: 'Stale data' | 'Recovered', details, link }
+ *   { type: 'refresh', at, version }   -> Maps tab re-imports the site's CSV feeds now
+ */
+var ALERTS = 'Alerts';
+var HEAD = ['Detected', 'Type', 'Map #', 'Edition', 'Runner', 'Time', 'Rank', 'Gap vs WR', 'Category', 'Video', 'Details / link'];
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ev = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var when = new Date(ev.at || Date.now());
+    if (ev.type === 'runs') {
+      var rows = (ev.rows || []).map(function (r) {
+        return [when, 'New TAS'].concat(r.slice(0, 8)).concat([r[8] || '']);
+      });
+      log_(ss, rows);
+    } else if (ev.type === 'alert') {
+      log_(ss, [[when, String(ev.kind || 'Alert'), '', '', '', '', '', '', '', '', String(ev.details || '') + (ev.link ? ' ' + ev.link : '')]]);
+    } else if (ev.type === 'refresh') {
+      refresh_(ss, String(ev.version || Date.now()));
+    } else {
+      return out_({ ok: false, error: 'unknown type' });
+    }
+    return out_({ ok: true });
+  } catch (err) {
+    return out_({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Newest first, right under the header. Text format so times like 1:02.345 stay as typed.
+function log_(ss, rows) {
+  if (!rows.length) return;
+  var sh = ss.getSheetByName(ALERTS) || ss.insertSheet(ALERTS);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  sh.insertRowsAfter(1, rows.length);
+  var range = sh.getRange(2, 1, rows.length, HEAD.length);
+  range.setNumberFormat('@');
+  sh.getRange(2, 1, rows.length, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  range.setValues(rows);
+}
+
+// A new ?v= on every IMPORTDATA URL in the Maps header row makes Sheets fetch the feeds again now.
+function refresh_(ss, version) {
+  var sh = ss.getSheetByName('Maps');
+  var row = sh.getRange(1, 1, 1, sh.getLastColumn());
+  var f = row.getFormulas()[0];
+  for (var i = 0; i < f.length; i++) {
+    if (!/IMPORTDATA\(/i.test(f[i])) continue;
+    var next = f[i].replace(/(\.csv)(\?v=[^"]*)?"/i, '$1?v=' + encodeURIComponent(version) + '"');
+    if (next !== f[i]) sh.getRange(1, i + 1).setFormula(next);
+  }
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}

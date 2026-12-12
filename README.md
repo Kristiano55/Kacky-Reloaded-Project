@@ -79,6 +79,12 @@ Upload the replay to **[tmtas.exchange/upload](https://tmtas.exchange/upload)**.
 - Every 30 min the data job reads those columns (`scripts/gsheet_sync.mjs`, CSV export, no credentials) into `data/classify.json` and `data/videos.json`.
 - A tag or video remembers which TAS it was added for. When a faster TAS replaces that run, it turns red in the sheet and the site stops showing it as current.
 
+### Alerts tab (sheet webhook)
+
+Every alert also updates the sheet: new TAS runs (same as the Discord post) and stale-data alerts / recoveries are logged on an **Alerts** tab, newest first, and after each deploy the Maps tab re-imports the CSV feeds right away instead of within ~1 h.
+
+One-time setup: open the sheet, **Extensions → Apps Script**, paste [`sheet/webhook.gs`](sheet/webhook.gs), **Deploy → New deployment → Web app** (Execute as: Me, Who has access: Anyone), then add the web app URL as the repo secret `SHEET_WEBHOOK`. Without the secret nothing is sent. Keep the URL private, like the Discord webhook.
+
 Score = average of Great 100 · Good 75 · Okay 50 · Meh 25.
 
 ## Share links

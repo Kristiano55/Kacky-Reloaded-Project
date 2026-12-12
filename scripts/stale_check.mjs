@@ -1,13 +1,15 @@
 // Hourly stale-data alert (.github/workflows/stale.yml). One alert per stale episode:
 // an open issue labelled `stale-data` is the state. Stale + no issue -> open it and post to Discord;
 // stale + issue -> nothing; fresh + issue -> comment and close. Always exits 0 (an alert, not a check).
-// Env: GITHUB_TOKEN, GITHUB_REPOSITORY, DISCORD_ALERT_WEBHOOK (else DISCORD_TAS_WEBHOOK, else no post).
+// Env: GITHUB_TOKEN, GITHUB_REPOSITORY, DISCORD_ALERT_WEBHOOK (else DISCORD_TAS_WEBHOOK, else no post),
+// SHEET_WEBHOOK (optional: logs the alert and the recovery on the sheet's Alerts tab).
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { postWebhook } from './lib/discord.mjs';
+import { postSheet, alertEvent } from './lib/sheet.mjs';
 import { LABEL, refreshCandidates, dataJobDone, staleness, decide, alertBody, issueTitle, issueBody, recoveredComment } from './lib/stale.mjs';
 
-export async function run({ env = process.env, fetch: f = globalThis.fetch, now = Date.now(), dataFile = 'data/updated.json', post = postWebhook } = {}) {
+export async function run({ env = process.env, fetch: f = globalThis.fetch, now = Date.now(), dataFile = 'data/updated.json', post = postWebhook, sheet = postSheet } = {}) {
   const repo = env.GITHUB_REPOSITORY;
   if (!repo || !env.GITHUB_TOKEN) { console.log('stale: GITHUB_REPOSITORY / GITHUB_TOKEN not set, skipping'); return 'skip'; }
   const gh = async (path, method = 'GET', body) => {
@@ -48,10 +50,12 @@ export async function run({ env = process.env, fetch: f = globalThis.fetch, now 
       const hook = env.DISCORD_ALERT_WEBHOOK || env.DISCORD_TAS_WEBHOOK;
       if (hook) await post(hook, alertBody(reasons, { repo }));
       else console.log('stale: no Discord webhook set, not posting');
+      if (env.SHEET_WEBHOOK) await sheet(env.SHEET_WEBHOOK, alertEvent('Stale data', reasons, issue.html_url));
     } else if (action === 'close') {
       await gh(`/issues/${openIssue.number}/comments`, 'POST', { body: recoveredComment() });
       await gh(`/issues/${openIssue.number}`, 'PATCH', { state: 'closed', state_reason: 'completed' });
       console.log(`stale: closed issue #${openIssue.number}`);
+      if (env.SHEET_WEBHOOK) await sheet(env.SHEET_WEBHOOK, alertEvent('Recovered', ['Data is updating again.'], openIssue.html_url));
     } else if (stale) console.log(`stale: already alerted (issue #${openIssue.number}), not posting again`);
   } catch (e) { console.log(`stale: ${e.message}`); return 'error'; }
   return action;

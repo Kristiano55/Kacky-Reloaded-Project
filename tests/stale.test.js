@@ -69,15 +69,15 @@ function fakeGh({ runs = [], jobs = {}, issues = [] }) {
   return { f, calls };
 }
 
-async function check(gh, { at = hAgo(1), hook = 'https://secret-hook' } = {}) {
+async function check(gh, { at = hAgo(1), hook = 'https://secret-hook', sheetHook = '' } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'stale-'));
   const dataFile = join(dir, 'updated.json');
   await writeFile(dataFile, JSON.stringify({ at }));
-  const posts = [], logs = [], log = console.log;
+  const posts = [], sheets = [], logs = [], log = console.log;
   console.log = (m) => logs.push(m);
   try {
-    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_TAS_WEBHOOK: hook }, fetch: gh.f, now, dataFile, post: async (url, body) => posts.push({ url, body }) });
-    return { action, posts, logs: logs.join('\n') };
+    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_TAS_WEBHOOK: hook, SHEET_WEBHOOK: sheetHook }, fetch: gh.f, now, dataFile, post: async (url, body) => posts.push({ url, body }), sheet: async (url, body) => sheets.push({ url, body }) });
+    return { action, posts, sheets, logs: logs.join('\n') };
   } finally { console.log = log; }
 }
 
@@ -116,4 +116,18 @@ test('run: API failure skips quietly; no webhook means no post', async () => {
   assert.equal(n.posts.length, 0);
   assert.match(n.logs, /no Discord webhook/);
   assert.equal(LABEL, 'stale-data');
+});
+
+test('run: with SHEET_WEBHOOK the alert and the recovery are also logged on the sheet', async () => {
+  const a = await check(fakeGh({ runs: [okRun(1, 8)], jobs: { 1: dataJob(8) } }), { sheetHook: 'https://sheet-hook' });
+  assert.equal(a.action, 'open');
+  assert.equal(a.sheets.length, 1);
+  assert.equal(a.sheets[0].url, 'https://sheet-hook');
+  assert.deepEqual([a.sheets[0].body.type, a.sheets[0].body.kind], ['alert', 'Stale data']);
+  assert.match(a.sheets[0].body.details, /refresh finished 8 h ago/);
+  const b = await check(fakeGh({ runs: [okRun(1, 1)], jobs: { 1: dataJob(1) }, issues: [{ number: 3 }] }), { sheetHook: 'https://sheet-hook' });
+  assert.equal(b.action, 'close');
+  assert.equal(b.sheets[0].body.kind, 'Recovered');
+  const c = await check(fakeGh({ runs: [okRun(1, 8)], jobs: { 1: dataJob(8) } }));
+  assert.equal(c.sheets.length, 0);
 });

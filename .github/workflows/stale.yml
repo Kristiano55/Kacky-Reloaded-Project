@@ -30,4 +30,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
           DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
+          SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
         run: node scripts/stale_check.mjs

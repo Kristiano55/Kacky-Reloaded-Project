@@ -5,6 +5,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { videoLinks } from './lib/tmtas.mjs';
 import { replayDates, categoryDates } from './lib/dates.mjs';
 import { newRuns, buildPayload, postWebhook } from './lib/discord.mjs';
+import { runRows, runsEvent, postSheet } from './lib/sheet.mjs';
 import { tmioGet, tmtasGet, isWrResponse } from './lib/http.mjs';
 import { guardRuns, unposted, remember } from './lib/guards.mjs';
 import { replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps } from './lib/update.mjs';
@@ -163,6 +164,10 @@ else if (fresh.length) {
     tstate.posted = remember(tstate.posted, fresh.map((f) => f.run.id));
     await writeFile('.state/tmtas_state.json', JSON.stringify(tstate));
   }
+}
+// Same runs to the Google Sheet's Alerts tab (SHEET_WEBHOOK). Independent of Discord; never fails the job.
+if (fresh.length && process.env.SHEET_WEBHOOK) {
+  await postSheet(process.env.SHEET_WEBHOOK, runsEvent(runRows(fresh, { maps, tas, wr: await readJson('data/wr.json', {}) })));
 }
 
 // 3. Human WRs from Trackmania.io — rate limited, so each run gets a time budget
