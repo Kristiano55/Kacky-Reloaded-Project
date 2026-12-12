@@ -3,7 +3,7 @@ import { esc, fmt, fmtGap, score, slug } from '../format.js';
 import { playerSummary } from '../model.js';
 import { $, store, edColor, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
-import { tags, videoCard, copyButton, pageButtons, meter } from '../html.js';
+import { tags, videoCard, copyButton, pageButtons, meter, icon } from '../html.js';
 
 const plural = (n, word, many = word + 's') => `${n} ${n === 1 ? word : many}`;
 
@@ -24,7 +24,7 @@ export function showPlayerPage(name) {
   <div class="m-head phead">
     ${pageButtons(canGoBack())}
     <div class="t"><div class="avatar">${esc(name.slice(0, 1).toUpperCase())}</div>
-      <h2><span id="page-title">${esc(name)}</span> ${copyButton(`${SITE}/p/${slug(name)}.html`, '🔗 Copy link', { style: 'vertical-align:middle;font-style:normal' })}</h2>
+      <h2><span id="page-title">${esc(name)}</span> ${copyButton(`${SITE}/p/${slug(name)}.html`, `${icon('link')} Copy link`, { style: 'vertical-align:middle;font-style:normal' })}</h2>
       <p>${plural(tops.length, 'best TAS', 'best TASes')} · ${plural(runs.length, 'run')} uploaded${wrs.length ? ` · holds ${plural(wrs.length, 'human WR')}` : ''}</p></div>
   </div>
   <div class="m-sec"><div class="pstats">

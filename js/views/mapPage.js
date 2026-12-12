@@ -2,7 +2,7 @@
 import { esc, fmt, fmtGap } from '../format.js';
 import { $, store, mapById, edColor, TMTAS, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
-import { playerLink, tags, videoCard, copyButton, pageButtons } from '../html.js';
+import { playerLink, tags, videoCard, copyButton, pageButtons, icon } from '../html.js';
 
 /** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 30-minute data refresh).
  *  Cached for 5 minutes, so reopening a map doesn't ask again. */
@@ -57,15 +57,15 @@ async function refreshLive(m, id) {
 function runsTable(m) {
   if (!m.runs.length) return `<p class="muted">No TAS on TMTAS Exchange yet. Be the first: <a href="${TMTAS}/upload" target="_blank" rel="noopener">upload a replay</a>.</p>`;
   const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted">${esc(r.cat)}</td>
-      <td style="text-align:right;white-space:nowrap">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn pri" data-action="inputs" data-id="${r.id}">⌨ Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay">⬇</a></td></tr>
+      <td style="text-align:right;white-space:nowrap">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn" data-action="inputs" data-id="${r.id}">${icon('keyboard')} Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay" aria-label="Download replay">${icon('download')}</a></td></tr>
       <tr class="inrow" id="in-${r.id}" hidden><td colspan="5"></td></tr>`).join('');
   return `<div class="tw"><table><tr><th>#</th><th>Runner</th><th>Time</th><th>Category</th><th></th></tr>${rows}</table></div>`;
 }
 
 function downloadButtons(m) {
-  if (m.tmx) return `<a class="btn pri" href="https://trackmania.exchange/mapgbx/${m.tmx}" title="Download the .Map.Gbx from Trackmania Exchange">⬇ Download map</a>
+  if (m.tmx) return `<a class="btn pri" href="https://trackmania.exchange/mapgbx/${m.tmx}" title="Download the .Map.Gbx from Trackmania Exchange">${icon('download')} Download map</a>
       <a class="btn" target="_blank" rel="noopener" href="https://trackmania.exchange/mapshow/${m.tmx}">TMX page</a>`;
-  if (m.file) return `<a class="btn pri" href="${esc(m.file)}" download="Kacky Reloaded #${m.id}.Map.Gbx" title="Download the map file from Nadeo's servers">⬇ Download map</a>`;
+  if (m.file) return `<a class="btn pri" href="${esc(m.file)}" download="Kacky Reloaded #${m.id}.Map.Gbx" title="Download the map file from Nadeo's servers">${icon('download')} Download map</a>`;
   return '';
 }
 
@@ -95,7 +95,7 @@ function draw(m, live = false) {
     <a class="btn" target="_blank" rel="noopener" href="https://trackmania.io/#/leaderboard/${esc(m.uid)}">Trackmania.io leaderboard</a>
     <a class="btn" target="_blank" rel="noopener" href="https://trackmania.io/#/campaigns/3074/${m.campaign}">Campaign</a>
     <a class="btn" target="_blank" rel="noopener" href="${TMTAS}/upload">Upload TAS</a>
-    ${copyButton(`${SITE}/m/${m.id}.html`, '🔗 Copy link', { title: 'Link with a preview card for Discord' })}
+    ${copyButton(`${SITE}/m/${m.id}.html`, `${icon('link')} Copy link`, { title: 'Link with a preview card for Discord' })}
     ${copyButton(m.uid, 'Copy map UID')}
   </div></div>`;
 }

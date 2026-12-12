@@ -59,9 +59,9 @@ function update(changes, { scroll = false } = {}) {
   if (scroll) window.scrollTo({ top: $('main').offsetTop - 70, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
 }
 
-function flash(btn, text = 'Copied ✓') {
-  const old = btn.textContent; btn.textContent = text;
-  setTimeout(() => (btn.textContent = old), 1500);
+function flash(btn, text = 'Copied') {
+  const old = btn.innerHTML; btn.textContent = text;
+  setTimeout(() => (btn.innerHTML = old), 1500);
 }
 
 // ---- one click handler for the whole page ----

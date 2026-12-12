@@ -5,6 +5,19 @@ import { esc } from './format.js';
 import { embed } from './embed.js';
 import { edColor, mapById } from './store.js';
 
+// Line icons (Lucide paths, ISC licence). One size and stroke everywhere; colour follows the text.
+const ICONS = {
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  keyboard: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
+  play: '<path d="M6 3v18l14-9z"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  ext: '<path d="M7 17 17 7M7 7h10v10"/>',
+};
+/** Inline line icon, hidden from screen readers. */
+export const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
 /** Progress bar screen readers can read; `fraction` is 0..1. `pct` shows the % next to the bar. */
 export const meter = (fraction, label, { pct = false, text } = {}) => {
   const p = Math.round(fraction * 1000) / 10;
@@ -30,7 +43,7 @@ export function tags(m, style = '') {
 }
 
 /** Embedded player for a video link, or a plain link when the site can't be embedded. */
-export function videoPlayer(url, title, { lazy = true, fallback = '▶ Open video' } = {}) {
+export function videoPlayer(url, title, { lazy = true, fallback = `${icon('play')} Open video` } = {}) {
   const e = embed(url, location.hostname || 'localhost');
   if (!e) return `<a class="vlink" href="${esc(url)}" target="_blank" rel="noopener">${fallback}</a>`;
   if (e.kind === 'video') return `<video src="${esc(e.src)}" controls preload="metadata" title="${esc(title)}"></video>`;
@@ -44,9 +57,9 @@ export function videoCard(v) {
   const older = v.outdated ? ` <span class="tag r-meh" title="A faster TAS has been uploaded since this video">Older run${v.forTas ? ' · ' + v.forTas.toFixed(3) : ''}</span>` : '';
   return `<div class="vcard"><div class="vmedia">${videoPlayer(v.url, name)}</div><div class="vmeta">
     <div><b>${esc(name)}</b>${older}</div>
-    <div class="muted">${m ? mapLabel(m) : 'Compilation'}${v.runner ? ' · ' + playerLink(v.runner) : ''} · <a href="${esc(v.url)}" target="_blank" rel="noopener">source ↗</a></div></div></div>`;
+    <div class="muted">${m ? mapLabel(m) : 'Compilation'}${v.runner ? ' · ' + playerLink(v.runner) : ''} · <a href="${esc(v.url)}" target="_blank" rel="noopener">source ${icon('ext')}</a></div></div></div>`;
 }
 
 /** Close and (when there's history to go back to) Back buttons for the map/profile pages. */
 export const pageButtons = (showBack) =>
-  `<button class="x" data-action="close" aria-label="Close">✕</button>${showBack ? '<button class="back" data-action="back" aria-label="Back">← Back</button>' : ''}`;
+  `<button class="x" data-action="close" aria-label="Close">${icon('x')}</button>${showBack ? `<button class="back" data-action="back">${icon('back')} Back</button>` : ''}`;
