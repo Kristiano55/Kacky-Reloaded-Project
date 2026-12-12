@@ -16,11 +16,27 @@ const rd = async (f, d) => { try { return JSON.parse(await readFile(f, 'utf8'));
 const cfg = await rd('data/gsheet.json', null);
 if (!cfg?.id) { console.log('gsheet: no data/gsheet.json, skipping'); process.exit(0); }
 
+// Google's export sometimes hiccups (network error, 5xx, an HTML error page): 3 tries, 2 s then 5 s apart.
+// GSHEET_RETRY_MS multiplies the waits (default 1; tests set 0).
+const RETRY = Number(process.env.GSHEET_RETRY_MS ?? 1) || 0;
+const BACKOFF = [2000, 5000];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms * RETRY));
+
 async function tab(gid) {
   const url = `https://docs.google.com/spreadsheets/d/${cfg.id}/export?format=csv&gid=${gid}`;
-  const res = await fetch(url, { redirect: 'follow', signal: globalThis.AbortSignal.timeout(60_000) });
-  const text = await res.text();
-  if (!res.ok || /^\s*<(!doctype|html)/i.test(text)) throw new Error(`sheet tab ${gid}: HTTP ${res.status} (is the sheet shared "anyone with the link can view"?)`);
+  let text;
+  for (let i = 0; ; i++) {
+    let status = 0, transient = true;
+    try {
+      const res = await fetch(url, { redirect: 'follow', signal: globalThis.AbortSignal.timeout(60_000) });
+      status = res.status;
+      text = await res.text();
+      if (res.ok && !/^\s*<(!doctype|html)/i.test(text)) break;
+      transient = res.ok || status >= 500; // HTML page or 5xx: retry; 4xx (not shared, wrong gid): give up
+    } catch { /* network error or timeout: retry */ }
+    if (!transient || i >= BACKOFF.length) throw new Error(`sheet tab ${gid}: ${status ? 'HTTP ' + status : 'request failed'} (is the sheet shared "anyone with the link can view"?)`);
+    await wait(BACKOFF[i]);
+  }
   const [head, ...rows] = parseCsv(text);
   const ix = (name) => head.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase());
   return { head: head || [], rows, ix };

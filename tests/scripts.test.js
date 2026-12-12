@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { toCsv } from '../scripts/lib/csv.mjs';
+import { toCsv, feedVersion } from '../scripts/lib/csv.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const MOCK = join(ROOT, 'tests/helpers/mock-fetch.mjs');
@@ -16,7 +16,7 @@ function workspace(files) {
   for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), typeof content === 'string' ? content : JSON.stringify(content));
   return dir;
 }
-const run = (dir, script, env = {}) => execFileSync(process.execPath, ['--import', MOCK, join(ROOT, script)], { cwd: dir, env: { ...process.env, ...env }, encoding: 'utf8' });
+const run = (dir, script, env = {}) => execFileSync(process.execPath, ['--import', MOCK, join(ROOT, script)], { cwd: dir, env: { ...process.env, GSHEET_RETRY_MS: '0', ...env }, encoding: 'utf8' });
 const json = (dir, f) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
 
 const maps = [
@@ -58,6 +58,20 @@ test('gsheet_sync keeps previous data when the sheet is not reachable', () => {
   assert.deepEqual(json(dir, 'data/videos.json'), prev);
 });
 
+test('gsheet_sync retries a flaky export, then gives up and keeps previous data', () => {
+  const prev = [{ map: 9, url: 'https://youtu.be/prev' }];
+  const files = {
+    'data/maps.json': maps, 'data/tas.json': tas, 'data/gsheet.json': { id: 'SHEET', mapsGid: 0 }, 'data/videos.json': prev,
+    'maps.csv': toCsv([['#', 'Edition', 'TAS by', 'Cut', 'Rating', 'Video link', 'Video title'], ['1', 'KR1', 'Elliott', '', '', 'https://youtu.be/new', ''], ['2', 'KR1', '', '', '', '', '']]),
+  };
+  let dir = workspace(files);
+  run(dir, 'scripts/gsheet_sync.mjs', { MOCK_FETCH: JSON.stringify({ 'gid=0': join(dir, 'maps.csv') }), MOCK_FETCH_FLAKY: '2' });
+  assert.equal(json(dir, 'data/videos.json')[0].url, 'https://youtu.be/new', 'third try succeeds');
+  dir = workspace(files);
+  run(dir, 'scripts/gsheet_sync.mjs', { MOCK_FETCH: JSON.stringify({ 'gid=0': join(dir, 'maps.csv') }), MOCK_FETCH_FLAKY: '3' });
+  assert.deepEqual(json(dir, 'data/videos.json'), prev, 'three failures: previous data kept');
+});
+
 test('build_pages writes share pages with escaped preview tags and the sheet feeds', () => {
   const dir = workspace({ 'data/maps.json': maps, 'data/tas.json': tas, 'data/wr.json': wr, 'data/classify.json': {}, 'data/videos.json': [] });
   run(dir, 'scripts/build_pages.mjs', { SITE_URL: 'https://site.example' });
@@ -70,4 +84,7 @@ test('build_pages writes share pages with escaped preview tags and the sheet fee
   assert.equal(core[0], '#,Edition,Author,WR (s),WR holder,Best TAS (s),TAS by,Gap vs WR (s)');
   assert.equal(core[1], '1,KR1,a1,14.168,Arne,8.055,Elliott,-6.113');
   assert.equal(core[2], "2,KR1,O'Brien,9,Zed,,,");
+  const ver = json(dir, 'data/version.json');
+  assert.equal(ver.v, feedVersion(readFileSync(join(dir, 'data/sheet_core.csv'), 'utf8'), readFileSync(join(dir, 'data/sheet_extra.csv'), 'utf8')));
+  assert.ok(!Number.isNaN(Date.parse(ver.at)));
 });
