@@ -78,23 +78,42 @@ async function fetchMapTas(m) {
   return true;
 }
 
-// TMTAS track id -> map # ("Kacky Reloaded #123"), refreshed only when an unknown track shows up
-async function refreshTracks() {
-  for (let from = 1; from < 2000; from += 50) {
+// TMTAS track id -> map #, refreshed only when an unknown track shows up. Lists every TM2020 track and
+// matches by map uid: a name search misses tracks whose names carry colour codes ("$f00Kacky Re$0f0loaded #177").
+// `want`: track ids we're looking for; the list is newest first, so paging stops once all of them are found.
+async function refreshTracks(want = null) {
+  const left = want && new Set([...want].map(String));
+  let done = false;
+  for (let from = 1; from < 20000; from += 50) {
     requests++;
-    const j = await tget(`/tracks?exchange=tm2020&name=${encodeURIComponent('Kacky Reloaded')}&amount=50&fromResultIndex=${from}`);
-    const res = j?.results || [];
+    const j = await tget(`/tracks?exchange=tm2020&amount=50&fromResultIndex=${from}`);
+    const res = j?.results;
+    if (!Array.isArray(res)) return false; // failed request: try again next time
     for (const t of res) {
       const n = trackMapId(t, byUid, byId);
       if (n) tstate.tracks[t.track_id] = n;
+      // the track with the map's own uid is the one whose runs and videos the site shows (not a "[v2]" copy)
+      if (n && byUid[t.uid]) (tstate.trackByUid ||= {})[n] = t.track_id;
+      left?.delete(String(t.track_id));
     }
-    if (res.length < 50 || from + 50 > (j?.total || 0)) break;
+    if (left && !left.size) break;
+    if (res.length < 50 || from + 50 > (j.total || 0)) { done = true; break; }
   }
+  if (done && !want) tstate.tracksByUid = 1;
+  return true;
 }
+
+// Older runs looked tracks up by name only, and remembered colour-coded Kacky tracks as "not ours" (0):
+// forget those once so the uid lookup can place them.
+if (!tstate.tracksByUid) for (const [t, n] of Object.entries(tstate.tracks)) if (!n) delete tstate.tracks[t];
 
 // map # -> TMTAS track id (reverse of tstate.tracks)
 let trackOf = {};
-const indexTracks = () => { trackOf = {}; for (const [t, n] of Object.entries(tstate.tracks)) if (n) trackOf[n] = t; };
+const indexTracks = () => {
+  trackOf = {};
+  for (const [t, n] of Object.entries(tstate.tracks)) if (n) trackOf[n] = t;
+  Object.assign(trackOf, tstate.trackByUid);
+};
 indexTracks();
 
 const now = Math.floor(Date.now() / 1000);
@@ -103,7 +122,9 @@ let cursorOk = true; // false if the incremental /replays request failed: keep l
 const full = isFullSweep(tstate, now, process.argv.includes('--full-tas'));
 if (full) {
   // Video links need each map's TMTAS track id: look them up once if any map with runs lacks one
-  if (maps.some((m) => tas[m.uid] && !trackOf[m.id])) { await refreshTracks(); indexTracks(); }
+  if (!tstate.tracksByUid || maps.some((m) => tas[m.uid] && !trackOf[m.id] && now - (tstate.tracksTried || 0) > 7 * 86400)) {
+    await refreshTracks(); tstate.tracksTried = now; indexTracks();
+  }
   for (let i = 0; i < maps.length; i += 8) { await Promise.all(maps.slice(i, i + 8).map(fetchMapTas)); await sleep(150); }
   tstate.lastFull = now;
   tstate.videos = 1;
@@ -117,12 +138,12 @@ if (full) {
   const recent = cursorOk ? got : [];
   for (const r of recent) dates[r.id] = r.date;
   const fresh = newUploads(recent, tas);
-  if (fresh.some((r) => !(r.track_id in tstate.tracks))) {
-    await refreshTracks();
+  const unknown = new Set(fresh.filter((r) => !(r.track_id in tstate.tracks)).map((r) => r.track_id));
+  if (unknown.size && await refreshTracks(unknown)) {
     // anything still unknown is not a Kacky Reloaded map: remember that too
-    for (const r of fresh) if (!(r.track_id in tstate.tracks)) tstate.tracks[r.track_id] = 0;
-    indexTracks();
+    for (const t of unknown) if (!(t in tstate.tracks)) tstate.tracks[t] = 0;
   }
+  indexTracks();
   const ids = mapsToCheck(fresh, tstate.tracks);
   for (const id of ids) await fetchMapTas(byId[id]);
   console.log(`TAS: ${fresh.length} new uploads, ${ids.length} Kacky maps re-checked`);
@@ -132,17 +153,19 @@ const undated = Object.values(tas).flat().filter((r) => !dates[r.id]);
 if (undated.length && now - (tstate.datesTried || 0) > 6 * 3600) {
   requests++;
   const minId = Math.min(...undated.map((r) => r.id));
-  const list = (await tget(`/replays?minDate=${now - 180 * 86400}`)) || [];
-  for (const r of list) if (r.id >= minId) dates[r.id] = r.date;
-  tstate.datesTried = now;
-}
-// Still undated (older than the window above): look them up per map by TMX id, at most 10 maps per run
-const stillUndated = Object.entries(tas).filter(([, rs]) => rs.some((r) => !dates[r.id]));
-for (const [uid] of stillUndated.slice(0, 10)) {
-  const m = maps.find((x) => x.uid === uid);
-  if (!m?.tmx) continue;
-  requests++;
-  for (const r of (await tget(`/replays?tmx_id=${m.tmx}`)) || []) if (r.date) dates[r.id] = r.date;
+  const list = await tget(`/replays?minDate=${now - 180 * 86400}`);
+  for (const r of Array.isArray(list) ? list : []) if (r.id >= minId) dates[r.id] = r.date;
+  if (Array.isArray(list)) tstate.datesTried = now;
+  // Still undated (older than the window above): look them up per map by TMX id, at most 10 maps.
+  // Same 6-hour pace, so a run TMTAS never dates doesn't cost requests every 30 minutes.
+  const stillUndated = Object.entries(tas).filter(([, rs]) => rs.some((r) => !dates[r.id]));
+  for (const [uid] of stillUndated.slice(0, 10)) {
+    const m = byUid[uid];
+    if (!m?.tmx) continue;
+    requests++;
+    const got = await tget(`/replays?tmx_id=${m.tmx}`);
+    for (const r of Array.isArray(got) ? got : []) if (r.date) dates[r.id] = r.date;
+  }
 }
 await writeFile('data/tas_dates.json', JSON.stringify(dates));
 if (cursorOk) tstate.lastCheck = now;

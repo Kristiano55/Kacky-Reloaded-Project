@@ -2,14 +2,21 @@
 
 const DAY = 86400;
 
-/** Replay id from a TMTAS replay URL (…/api/replay?id=123). */
-export const replayId = (url) => Number(new URL(url).searchParams.get('id'));
+/** Trackmania name without formatting codes ($f00, $o, $i, $$ …). */
+export const strip = (s) => String(s || '').replace(/\$([0-9a-f]{3}|[a-z$<>])/gi, '').trim();
 
-/** Runs from a TMTAS /tick/leaderboard answer, or null when it has no records list (a failed request). */
+/** Replay id from a TMTAS replay URL (…/api/replay?id=123); 0 when the URL is missing or has no id. */
+export const replayId = (url) => {
+  try { const n = Number(new URL(url).searchParams.get('id')); return Number.isInteger(n) && n > 0 ? n : 0; } catch { return 0; }
+};
+
+/** Runs from a TMTAS /tick/leaderboard answer, or null when it has no records list (a failed request).
+ *  A record without a usable replay link or time is skipped, so one odd record can't stop the whole update. */
 export function parseLeaderboard(j) {
   if (!j || !Array.isArray(j.records)) return null;
   const cats = Object.fromEntries((j.categories || []).map((c) => [c.id, c.name]));
-  return j.records.map((r) => ({ by: r.name, t: r.time_ms, replay: r.replay_url, id: replayId(r.replay_url), cat: cats[r.category_id] || '' }));
+  return j.records.map((r) => ({ by: r.name, t: r.time_ms, replay: r.replay_url, id: replayId(r.replay_url), cat: cats[r.category_id] || '' }))
+    .filter((r) => r.id && Number.isFinite(r.t) && r.t > 0);
 }
 
 /** Whether this run re-checks every map: on request, once a day, on the first run, or before video links were tracked. */
@@ -28,10 +35,10 @@ export function newUploads(recent, tas) {
 /** Map numbers to re-check for these uploads. `tracks`: TMTAS track id -> map # (0 = not a Kacky map). */
 export const mapsToCheck = (uploads, tracks) => [...new Set(uploads.map((r) => tracks[r.track_id]).filter(Boolean))];
 
-/** Map # for a TMTAS track: by map uid first, else "Kacky Reloaded #123" in the name (which may carry a suffix like " [v2]").
- *  Returns undefined when the track isn't one of our maps. */
+/** Map # for a TMTAS track: by map uid first, else "Kacky Reloaded #123" in the name (which may carry
+ *  Trackmania colour codes like "$f00Kacky" or a suffix like " [v2]"). Undefined when it isn't one of our maps. */
 export function trackMapId(t, byUid, byId) {
-  const n = byUid[t.uid]?.id ?? Number(String(t.track_name || '').match(/Kacky Reloaded #(\d+)(?!\d)/i)?.[1]);
+  const n = byUid[t.uid]?.id ?? Number(strip(t.track_name).match(/Kacky Reloaded #(\d+)(?!\d)/i)?.[1]);
   return byId[n] ? n : undefined;
 }
 
@@ -47,8 +54,6 @@ export function wrQueue(maps, wr, checked, { now = Date.now(), perRun = 130 } = 
 
 /** The WR entry stored for a Trackmania.io leaderboard top (undefined when the leaderboard is empty). */
 export const wrEntry = (top) => (top ? { t: top.time, by: top.player?.name, date: (top.timestamp || '').slice(0, 10) } : undefined);
-
-const strip = (s) => (s || '').replace(/\$([0-9a-f]{3}|[a-z$<>])/gi, '').trim();
 
 /** Maps of one campaign part (25 maps) from Trackmania.io, numbered across editions: KR1 #1 … KR7 #525. */
 export const campaignMaps = (c, ed, part, campaign) => c.playlist.map((m, i) => ({
