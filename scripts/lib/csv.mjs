@@ -1,4 +1,5 @@
 // Minimal RFC 4180 CSV: quoted fields, "" escapes, commas and newlines inside quotes.
+import { createHash } from 'node:crypto';
 
 /** Parse CSV text into rows of strings. */
 export function parseCsv(text) {
@@ -20,3 +21,6 @@ export const csvField = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${
 
 /** Rows → CSV text (with trailing newline). */
 export const toCsv = (rows) => rows.map((r) => r.map(csvField).join(',')).join('\n') + '\n';
+
+/** Short content hash of the two sheet feeds: the sheet re-imports only when this changes. */
+export const feedVersion = (core, extra) => createHash('sha1').update(String(core ?? '')).update('\0').update(String(extra ?? '')).digest('hex').slice(0, 10);

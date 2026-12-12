@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runRows, runsEvent, alertEvent, refreshEvent, postSheet } from '../scripts/lib/sheet.mjs';
+import { feedVersion } from '../scripts/lib/csv.mjs';
 
 const maps = [{ id: 76, ed: 2, uid: 'u1' }];
 const r = (id, t, extra = {}) => ({ by: 'Elliott', t, id, cat: 'Unrestricted', ...extra });
@@ -34,9 +35,66 @@ test('postSheet: ok only on {ok:true}, never throws, never logs the URL', async 
     assert.equal(JSON.parse(calls[0].opt.body).type, 'refresh');
     assert.equal(await postSheet('https://secret-sheet', { type: 'runs' }, { fetch: f('{"ok":false,"error":"x"}') }), false);
     assert.equal(await postSheet('https://secret-sheet', { type: 'runs' }, { fetch: f('<html>login</html>') }), false);
-    assert.equal(await postSheet('https://secret-sheet', { type: 'runs' }, { fetch: async () => { throw new Error('net'); } }), false);
+    assert.equal(await postSheet('https://secret-sheet', { type: 'runs' }, { fetch: async () => { throw new Error('net'); }, sleep: async () => {} }), false);
     assert.equal(await postSheet('', { type: 'runs' }), false);
     assert.equal(await postSheet('https://secret-sheet', null, { fetch: f('{"ok":true}') }), false);
     assert.doesNotMatch(logs.join('\n'), /secret-sheet/);
   } finally { console.log = log; }
+});
+
+test('postSheet: retries once on network error, 5xx or busy; not on other errors', async () => {
+  const log = console.log;
+  const logs = [];
+  console.log = (m) => logs.push(m);
+  try {
+    const seq = (...answers) => {
+      const calls = [];
+      const fetch = async (url) => {
+        calls.push(url);
+        const a = answers[calls.length - 1];
+        if (a instanceof Error) throw a;
+        return { ok: a.status < 300, status: a.status, text: async () => a.text };
+      };
+      return { fetch, calls };
+    };
+    const sleeps = [];
+    const sleep = async (ms) => { sleeps.push(ms); };
+    const OK = { status: 200, text: '{"ok":true}' };
+    const url = 'https://example.invalid/hook';
+
+    let s = seq(new Error('net'), OK);
+    assert.equal(await postSheet(url, { type: 'refresh' }, { fetch: s.fetch, sleep }), true);
+    assert.equal(s.calls.length, 2);
+    assert.deepEqual(sleeps, [3000]);
+
+    s = seq({ status: 502, text: 'bad gateway' }, OK);
+    assert.equal(await postSheet(url, { type: 'refresh' }, { fetch: s.fetch, sleep }), true);
+    assert.equal(s.calls.length, 2);
+
+    s = seq({ status: 200, text: '{"ok":false,"error":"busy"}' }, OK);
+    assert.equal(await postSheet(url, { type: 'runs' }, { fetch: s.fetch, sleep }), true);
+    assert.equal(s.calls.length, 2);
+
+    s = seq({ status: 503, text: '' }, { status: 503, text: '' }, OK);
+    assert.equal(await postSheet(url, { type: 'runs' }, { fetch: s.fetch, sleep }), false, 'only one retry');
+    assert.equal(s.calls.length, 2);
+
+    s = seq({ status: 200, text: '{"ok":false,"error":"unknown type"}' }, OK);
+    assert.equal(await postSheet(url, { type: 'x' }, { fetch: s.fetch, sleep }), false);
+    assert.equal(s.calls.length, 1, 'no retry on a real error');
+
+    s = seq({ status: 404, text: 'not found' }, OK);
+    assert.equal(await postSheet(url, { type: 'x' }, { fetch: s.fetch, sleep }), false);
+    assert.equal(s.calls.length, 1);
+    assert.doesNotMatch(logs.join('\n'), /example\.invalid/);
+  } finally { console.log = log; }
+});
+
+test('feedVersion: short stable content hash of both feeds', () => {
+  const v = feedVersion('a,b\n1,2\n', 'x\n');
+  assert.match(v, /^[0-9a-f]{10}$/);
+  assert.equal(feedVersion('a,b\n1,2\n', 'x\n'), v);
+  assert.notEqual(feedVersion('a,b\n1,3\n', 'x\n'), v);
+  assert.notEqual(feedVersion('a,b\n1,2\n', 'y\n'), v);
+  assert.notEqual(feedVersion('ab', 'c'), feedVersion('a', 'bc'), 'feeds are kept apart');
 });

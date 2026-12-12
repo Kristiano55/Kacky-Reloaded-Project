@@ -5,7 +5,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fmt, esc, slug } from '../js/format.js';
-import { toCsv } from './lib/csv.mjs';
+import { toCsv, feedVersion } from './lib/csv.mjs';
 import { siteData } from './lib/site.mjs';
 
 const BASE = process.env.SITE_URL || 'https://kristiano55.github.io/Kacky-Reloaded-Project';
@@ -77,9 +77,13 @@ for (const m of maps) {
     videos.some((v) => v.map === m.id && v.outdated) ? 'TRUE' : 'FALSE', classify[m.uid]?.outdated ? 'TRUE' : 'FALSE', runs.length,
   ]);
 }
-await writeFile('data/sheet_core.csv', toCsv(core));
-await writeFile('data/sheet_extra.csv', toCsv(extra));
-console.log('sheet feeds: data/sheet_core.csv, data/sheet_extra.csv');
+const coreCsv = toCsv(core), extraCsv = toCsv(extra);
+await writeFile('data/sheet_core.csv', coreCsv);
+await writeFile('data/sheet_extra.csv', extraCsv);
+// The sheet's Apps Script polls this and re-imports the feeds only when "v" changes (sheet/webhook.gs)
+const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(), ...(process.env.GITHUB_SHA ? { sha: process.env.GITHUB_SHA.slice(0, 8) } : {}) };
+await writeFile('data/version.json', JSON.stringify(version));
+console.log(`sheet feeds: data/sheet_core.csv, data/sheet_extra.csv (version ${version.v})`);
 
 // ---- data/site.json: everything the page needs in one request, only the fields it uses ----
 const site = siteData({

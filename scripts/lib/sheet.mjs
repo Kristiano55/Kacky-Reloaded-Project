@@ -26,17 +26,26 @@ export const runsEvent = (rows, at = new Date().toISOString()) => (rows.length ?
 export const alertEvent = (kind, reasons, link, at = new Date().toISOString()) => ({ type: 'alert', at, kind, details: (reasons || []).join(' '), link });
 export const refreshEvent = (version, at = new Date().toISOString()) => ({ type: 'refresh', at, version: String(version) });
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /** POSTs JSON to the Apps Script web app. Never throws, never logs the URL. Apps Script answers with a
- *  302 to the result page; fetch follows it, and the script has already run by then. */
-export async function postSheet(url, body, { fetch: f = globalThis.fetch, timeoutMs = 30_000 } = {}) {
+ *  302 to the result page; fetch follows it, and the script has already run by then.
+ *  Retries once after `retryMs` when the request fails, the status is 5xx or the script says it's busy. */
+export async function postSheet(url, body, { fetch: f = globalThis.fetch, timeoutMs = 30_000, sleep = wait, retryMs = 3000 } = {}) {
   if (!url) { console.log('Sheet: no webhook set'); return false; }
   if (!body) return false;
-  try {
-    const res = await f(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
-    const text = String(await res.text?.().catch(() => '') || '');
-    let ok = res.ok;
-    try { ok = ok && JSON.parse(text).ok === true; } catch { ok = false; }
-    console.log(`Sheet: ${body.type} HTTP ${res.status}${ok ? '' : ' ' + text.slice(0, 200)}`);
-    return ok;
-  } catch { console.log('Sheet: webhook request failed'); return false; }
+  for (let attempt = 1; ; attempt++) {
+    let retry;
+    try {
+      const res = await f(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      const text = String(await res.text?.().catch(() => '') || '');
+      let ok = res.ok, j = null;
+      try { j = JSON.parse(text); ok = ok && j?.ok === true; } catch { ok = false; }
+      console.log(`Sheet: ${body.type} HTTP ${res.status}${ok ? '' : ' ' + text.slice(0, 200)}`);
+      if (ok) return true;
+      retry = res.status >= 500 || j?.error === 'busy';
+    } catch { console.log('Sheet: webhook request failed'); retry = true; }
+    if (!retry || attempt >= 2) return false;
+    await sleep(retryMs);
+  }
 }
