@@ -28,7 +28,7 @@ export function writeUrl() { history.replaceState(history.state, '', viewQuery()
 /** Read the view from the URL into `state` (call once on load, before rendering). */
 export function readUrl({ filters, sorts }) {
   const p = new URLSearchParams(location.search);
-  if (p.has('ed')) state.ed = Math.min(7, Math.max(0, +p.get('ed') || 0));
+  if (p.has('ed')) state.ed = Math.min(7, Math.max(0, Math.trunc(+p.get('ed')) || 0));
   if (VIEWS.includes(p.get('view'))) state.view = p.get('view');
   if (filters.includes(p.get('f'))) state.filter = p.get('f');
   if (sorts.includes(p.get('sort'))) state.sort = p.get('sort');

@@ -92,6 +92,8 @@ async function refreshTracks(want = null) {
     for (const t of res) {
       const n = trackMapId(t, byUid, byId);
       if (n) tstate.tracks[t.track_id] = n;
+      // the track with the map's own uid is the one whose runs and videos the site shows (not a "[v2]" copy)
+      if (n && byUid[t.uid]) (tstate.trackByUid ||= {})[n] = t.track_id;
       left?.delete(String(t.track_id));
     }
     if (left && !left.size) break;
@@ -107,7 +109,11 @@ if (!tstate.tracksByUid) for (const [t, n] of Object.entries(tstate.tracks)) if 
 
 // map # -> TMTAS track id (reverse of tstate.tracks)
 let trackOf = {};
-const indexTracks = () => { trackOf = {}; for (const [t, n] of Object.entries(tstate.tracks)) if (n) trackOf[n] = t; };
+const indexTracks = () => {
+  trackOf = {};
+  for (const [t, n] of Object.entries(tstate.tracks)) if (n) trackOf[n] = t;
+  Object.assign(trackOf, tstate.trackByUid);
+};
 indexTracks();
 
 const now = Math.floor(Date.now() / 1000);
