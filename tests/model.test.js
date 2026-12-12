@@ -27,6 +27,14 @@ test('buildMaps sorts runs, computes the gap and applies tags', () => {
   assert.equal(byId(2).gap, null);
 });
 
+test('buildMaps reads WRs from the raw wr object and from compact per-map w alike', () => {
+  const compact = buildMaps({ ...raw, wr: undefined, maps: raw.maps.map((m) => ({ ...m, w: [raw.wr[m.uid].t, raw.wr[m.uid].by] })) });
+  assert.deepEqual(compact, maps);
+  const dated = buildMaps({ maps: [{ id: 3, ed: 1, uid: 'u3', w: [100, 'A', '2026-01-01'] }], wr: { u3: { t: 1, by: 'old' } } });
+  assert.deepEqual(dated[0].wr, { t: 100, by: 'A', date: '2026-01-01' }, 'per-map w wins');
+  assert.equal('w' in dated[0], false);
+});
+
 test('outdated tags are ignored', () => {
   assert.equal(byId(76).cut, '');
   assert.equal(byId(76).rating, '');

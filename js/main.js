@@ -120,3 +120,9 @@ async function init() {
 }
 
 init();
+
+// Offline support and instant repeat visits, for the deployed bundle only: never from source or localhost,
+// where a cached copy would hide edits.
+if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('script[src*="app.min.js"]')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

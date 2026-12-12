@@ -14,13 +14,15 @@ export function siteData({ maps = [], wr = {}, tas = {}, classify = {}, videos =
     updated,
     maps: maps.map((m) => {
       const ts = hasThumb(m.id) ? 1 : 0;
+      const w = wr[m.uid];
       return {
         id: m.id, ed: m.ed, uid: m.uid, ...(m.name === `Kacky Reloaded #${m.id}` ? {} : { name: m.name }), author: m.author, at: m.at, campaign: m.campaign,
         // the default name is filled back in by the page; the local WebP replaces the remote thumbnail; the download link uses TMX when the map has one
         ...(ts ? { ts } : { thumb: m.thumb }), ...(m.tmx ? { tmx: m.tmx } : { file: m.file }),
+        // the WR rides along as [time, holder, date] instead of a separate object keyed by uid
+        ...(w?.t ? { w: [w.t, w.by, ...(w.date ? [w.date] : [])] } : {}),
       };
     }),
-    wr,
     // replay links follow one pattern: drop them when they match it
     tas: Object.fromEntries(Object.entries(tas).map(([uid, runs]) => [uid, runs.map((r) => {
       const { replay, ...rest } = r;

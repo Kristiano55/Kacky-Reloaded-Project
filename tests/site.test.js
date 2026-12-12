@@ -14,6 +14,19 @@ const classify = { u1: { cut: 'Uber', rating: 'Good', forTas: 0.9, outdated: fal
 const videos = [{ map: 1, url: 'https://youtu.be/a', title: '', runner: 'X', forTas: 0.9, outdated: false }];
 const dates = { 7: 100, 8: 200, 99: 300 };
 
+test('siteData puts each WR on its map as w: [t, by, date] and drops the top-level wr', () => {
+  const wr = { u1: { t: 1100, by: 'W', date: '2026-01-02' }, u2: { t: 0, by: 'none' } };
+  const s = siteData({ maps, wr, tas }, () => false);
+  assert.deepEqual(s.maps[0].w, [1100, 'W', '2026-01-02']);
+  assert.equal('w' in s.maps[1], false, 'no WR time: no w');
+  assert.equal('wr' in s, false);
+  const built = buildMaps(s);
+  assert.deepEqual(built[0].wr, { t: 1100, by: 'W', date: '2026-01-02' });
+  assert.equal(built[1].wr, undefined);
+  assert.equal('w' in built[0], false, 'the compact field is not left on the map');
+  assert.deepEqual(buildMaps({ maps: [{ ...maps[0], w: [5, 'Q'] }] })[0].wr, { t: 5, by: 'Q' }, 'date is optional');
+});
+
 test('siteData drops unused fields', () => {
   const s = siteData({ maps, wr: {}, tas, classify, videos, dates, updated: 'now' }, (id) => id === 1);
   assert.deepEqual(s.maps[0], { id: 1, ed: 1, uid: 'u1', author: 'a', at: 1000, campaign: 9, ts: 1, tmx: 5 });

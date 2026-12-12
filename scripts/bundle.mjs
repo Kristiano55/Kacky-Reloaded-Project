@@ -1,6 +1,6 @@
 // Deploy step: assemble _site/ with only what visitors need —
 //   one minified JS bundle (instead of 14 modules), minified CSS, fonts, thumbnails,
-//   data/site.json + data/inputs + sheet feeds, and the m/ p/ share pages.
+//   data/site.json + data/inputs + sheet feeds, the m/ p/ share pages, and the service worker (sw.js).
 // Development keeps the readable sources (index.html → js/main.js); only _site/ is rewritten.
 // Run after scripts/build_pages.mjs. Usage: node scripts/bundle.mjs
 import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
@@ -23,10 +23,11 @@ const html = (await readFile('index.html', 'utf8'))
 if (!html.includes('app.min.js') || !html.includes('style.min.css')) throw new Error('bundle: index.html references not found');
 await writeFile(`${OUT}/index.html`, html);
 await writeFile(`${OUT}/.nojekyll`, '');
+await cp('sw.js', `${OUT}/sw.js`); // offline support; registered by the bundled page only
 
 const copy = async (from, to = from) => { if (existsSync(from)) await cp(from, `${OUT}/${to}`, { recursive: true }); };
 for (const d of ['fonts', 'thumbs', 'm', 'p', 'data/inputs']) await copy(d);
-for (const f of ['site.json', 'sheet_core.csv', 'sheet_extra.csv']) await copy(`data/${f}`);
+for (const f of ['site.json', 'version.json', 'sheet_core.csv', 'sheet_extra.csv']) await copy(`data/${f}`);
 // raw JSON stays published for anyone building on the data (bots, other sites)
 for (const f of ['maps.json', 'wr.json', 'tas.json', 'classify.json', 'videos.json', 'tas_dates.json', 'updated.json']) await copy(`data/${f}`);
 console.log(`bundle: ${OUT}/ ready`);

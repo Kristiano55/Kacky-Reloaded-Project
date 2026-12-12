@@ -1,6 +1,7 @@
 // ESLint (flat config, no packages to install): `npm run lint`.
 const browser = Object.fromEntries(['window', 'document', 'location', 'history', 'navigator', 'fetch', 'URL', 'URLSearchParams',
   'matchMedia', 'IntersectionObserver', 'setTimeout', 'clearTimeout', 'console', 'performance'].map((g) => [g, 'readonly']));
+const serviceworker = Object.fromEntries(['self', 'caches', 'fetch', 'URL', 'Response', 'Request', 'setTimeout', 'clearTimeout', 'console'].map((g) => [g, 'readonly']));
 const node = Object.fromEntries(['process', 'console', 'fetch', 'URL', 'URLSearchParams', 'setTimeout', 'clearTimeout'].map((g) => [g, 'readonly']));
 
 const rules = {
@@ -29,6 +30,7 @@ const rules = {
 export default [
   { ignores: ['_site/**', 'm/**', 'p/**', 'data/**', 'tools/**', 'thumbs/**', '**/*.min.js', 'node_modules/**'] },
   { files: ['js/**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: browser }, rules },
+  { files: ['sw.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: serviceworker }, rules },
   { files: ['scripts/**/*.mjs', 'tests/**/*.js', 'tests/**/*.mjs', 'eslint.config.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: node }, rules },
   // tests feed javascript: links on purpose, to check they are rejected
   { files: ['tests/**'], rules: { 'no-script-url': 'off' } },

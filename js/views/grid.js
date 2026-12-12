@@ -22,10 +22,25 @@ function card(m) {
     </div></button>`;
 }
 
+// Card HTML is cached per map. The map page updates m.runs / m.best / m.gap in place after a live
+// TMTAS check, so the cache entry also keeps a signature of the fields the card shows.
+const cache = new WeakMap();
+const sig = (m) => [m.gap, m.best?.id, m.best?.t, m.best?.by, m.wr?.t, m.wr?.by, m.cut, m.rating, m.author, m.ts, m.thumb].join('\u0001');
+function cardHtml(m) {
+  const s = sig(m);
+  let c = cache.get(m);
+  if (!c || c.s !== s) cache.set(m, (c = { s, html: card(m) }));
+  return c.html;
+}
+
+let drawn = null; // the HTML currently in #grid
 export function renderGrid() {
   const list = filterMaps(store.maps, state);
   $('#empty').hidden = list.length > 0;
-  $('#grid').innerHTML = list.map(card).join('');
+  const html = list.map(cardHtml).join('');
+  if (html === drawn) return; // same cards in the same order: keep the DOM (and loaded thumbnails)
+  drawn = html;
+  $('#grid').innerHTML = html;
   lazyThumbs();
 }
 

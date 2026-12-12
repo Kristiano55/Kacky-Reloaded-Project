@@ -7,17 +7,21 @@ export const CUTS = ['Normal cut', 'Uber', 'Noseboost'];
 /** Download link of a TMTAS Exchange replay. */
 export const replayUrl = (id) => `https://tmtas.exchange/api/replay?id=${id}`;
 
+/** A WR from data/site.json's compact `w: [t, by, date]` (date optional). */
+const wrFromTuple = ([t, by, date]) => (date ? { t, by, date } : { t, by });
+
 /**
  * Combine data/*.json into one list of maps:
  * { ...map, wr, runs (fastest first), best, gap (ms, negative = TAS faster), cut, rating }
  * Tags flagged `outdated` (a faster TAS replaced the tagged run) are ignored.
+ * WRs come either from `wr` keyed by uid (raw data/wr.json) or from each map's `w` (data/site.json).
  */
 export function buildMaps({ maps = [], wr = {}, tas = {}, classify = {} }) {
-  return maps.map((m) => {
+  return maps.map(({ w: tuple, ...m }) => {
     // data/site.json leaves out replay links that follow the usual pattern
     const runs = (tas[m.uid] || []).map((r) => (r.replay ? r : { ...r, replay: replayUrl(r.id) })).sort((a, b) => a.t - b.t);
     const best = runs[0];
-    const w = wr[m.uid]?.t ? wr[m.uid] : undefined;
+    const w = tuple?.[0] ? wrFromTuple(tuple) : wr[m.uid]?.t ? wr[m.uid] : undefined;
     const c = classify[m.uid]?.outdated ? {} : classify[m.uid] || {};
     return { name: `Kacky Reloaded #${m.id}`, ...m, wr: w, runs, best, gap: best && w ? best.t - w.t : null, cut: c.cut || '', rating: c.rating || '' };
   });
