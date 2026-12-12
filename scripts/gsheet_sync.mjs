@@ -18,7 +18,7 @@ if (!cfg?.id) { console.log('gsheet: no data/gsheet.json, skipping'); process.ex
 
 async function tab(gid) {
   const url = `https://docs.google.com/spreadsheets/d/${cfg.id}/export?format=csv&gid=${gid}`;
-  const res = await fetch(url, { redirect: 'follow' });
+  const res = await fetch(url, { redirect: 'follow', signal: globalThis.AbortSignal.timeout(60_000) });
   const text = await res.text();
   if (!res.ok || /^\s*<(!doctype|html)/i.test(text)) throw new Error(`sheet tab ${gid}: HTTP ${res.status} (is the sheet shared "anyone with the link can view"?)`);
   const [head, ...rows] = parseCsv(text);
@@ -40,6 +40,10 @@ const prevVid = await rd('data/videos.json', []);
 const byId = Object.fromEntries(mapList.map((m) => [m.id, m]));
 const bestSec = (m) => { const r = (tas[m.uid] || []).slice().sort((a, b) => a.t - b.t)[0]; return r ? r.t / 1000 : null; };
 const S = (v) => String(v ?? '').trim();
+
+// A Maps tab that comes back without its map rows (sheet mid-edit, broken import) would wipe every tag: stop instead.
+const mapRows = maps.rows.filter((r) => byId[Number(S(r[maps.ix('#')]))]).length;
+if (mapList.length && mapRows < mapList.length * 0.9) { console.warn(`gsheet: Maps tab has only ${mapRows} of ${mapList.length} map rows — keeping previous tags/videos`); process.exit(0); }
 
 const iNum = maps.ix('#'), iCut = maps.ix('Cut'), iRate = maps.ix('Rating'), iLink = maps.ix('Video link'), iTitle = maps.ix('Video title'), iBy = maps.ix('TAS by');
 const classify = {}, videos = [];

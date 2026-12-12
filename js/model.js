@@ -25,6 +25,7 @@ export function buildMaps({ maps = [], wr = {}, tas = {}, classify = {} }) {
 
 /** Apply the edition / search / filter / sort controls. Returns a new array. */
 export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id' } = {}) {
+  q = String(q || '').trim().toLowerCase();
   let list = maps.filter((m) => !ed || m.ed === ed);
   // A numeric query ("12", "#12") matches that exact map id (names embed it), plus authors/runners containing it.
   const num = /^#?\d+$/.test(q) ? +q.replace('#', '') : null;

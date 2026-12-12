@@ -48,10 +48,10 @@ export const canGoBack = () => depth > 1 && pushed > 0;
 /** Show the page named in the hash (or close the dialog if there is none). */
 export function routePage(initial = false) {
   const mm = location.hash.match(/^#map-(\d+)$/), pm = location.hash.match(/^#player-(.+)$/);
-  if (mm) pages.map(+mm[1]);
-  else if (pm) pages.player(safeDecode(pm[1]));
-  else if ($('#modal').open) { closingByNav = true; $('#modal').close(); }
-  if (initial && (mm || pm)) { depth = 1; pushed = 0; }
+  // a link to a map that doesn't exist (#map-999) closes the page instead of leaving the last one up
+  const shown = mm ? pages.map(+mm[1]) !== false : pm ? (pages.player(safeDecode(pm[1])), true) : false;
+  if (!shown && $('#modal').open) { closingByNav = true; $('#modal').close(); }
+  if (initial && shown) { depth = 1; pushed = 0; }
 }
 
 export function openMap(id) {

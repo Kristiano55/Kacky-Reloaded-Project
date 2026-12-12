@@ -28,9 +28,15 @@ async function fetchRuns(m) {
   return runs;
 }
 
-export async function showMapPage(id) {
+/** Draws the map page; false when there is no such map (the router then closes the dialog). */
+export function showMapPage(id) {
   const m = mapById(id);
-  if (!m) return;
+  if (!m) return false;
+  refreshLive(m, id);
+  return true;
+}
+
+async function refreshLive(m, id) {
   const dlg = $('#modal');
   draw(m);
   if (!dlg.open) dlg.showModal();
@@ -103,10 +109,10 @@ export async function toggleInputs(id) {
   row.hidden = false;
   const cell = row.firstElementChild;
   cell.innerHTML = '<div class="muted">Loading inputs…</div>';
-  if (inputsCache[id] === undefined) {
-    inputsCache[id] = await fetch(`data/inputs/${id}.txt`, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : null)).catch(() => null);
-  }
-  const txt = inputsCache[id];
+  // only a successful answer is cached: a failed request (offline, not extracted yet) is asked again next time
+  const txt = inputsCache[id] ?? await fetch(`data/inputs/${id}.txt`, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+  if (txt) inputsCache[id] = txt;
+  if (row.hidden) return; // closed while loading
   if (!txt) {
     cell.innerHTML = `<div class="note">Inputs for this run haven't been extracted yet (new uploads are processed every 30 min). Meanwhile you can use the <a href="${TMTAS}/tools?module=input-extractor" target="_blank" rel="noopener">TMTAS Input Extractor</a> on the replay.</div>`;
     return;

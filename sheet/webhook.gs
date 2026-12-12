@@ -13,7 +13,8 @@ var HEAD = ['Detected', 'Type', 'Map #', 'Edition', 'Runner', 'Time', 'Rank', 'G
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  // Another alert is still being written: answer with an error (the Action logs it) instead of an HTML error page
+  if (!lock.tryLock(20000)) return out_({ ok: false, error: 'busy' });
   try {
     var ev = JSON.parse(e.postData.contents);
     var ss = SpreadsheetApp.getActiveSpreadsheet();

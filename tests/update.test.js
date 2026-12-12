@@ -74,3 +74,20 @@ test('wrEntry and campaignMaps shape what is saved', () => {
   assert.equal(n.author, '');
   assert.equal(n.tmx, 0);
 });
+
+test('a record with a missing or broken replay link is skipped, not fatal', () => {
+  assert.equal(replayId(undefined), 0);
+  assert.equal(replayId('not a url'), 0);
+  assert.equal(replayId('https://tmtas.exchange/api/replay'), 0);
+  const j = { records: [
+    { name: 'A', time_ms: 5000, replay_url: 'https://tmtas.exchange/api/replay?id=7' },
+    { name: 'B', time_ms: 6000 },
+    { name: 'C', time_ms: null, replay_url: 'https://tmtas.exchange/api/replay?id=8' },
+  ] };
+  assert.deepEqual(parseLeaderboard(j).map((r) => r.id), [7]);
+});
+
+test('trackMapId reads map numbers through Trackmania colour codes', () => {
+  const byId = { 177: { id: 177 } };
+  assert.equal(trackMapId({ uid: 'x', track_name: '$o$i$aa0Kack$05ay Re$09alo$6a0ad$aa0ed $4f0#177' }, {}, byId), 177);
+});
