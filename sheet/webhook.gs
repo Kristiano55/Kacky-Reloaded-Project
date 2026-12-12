@@ -43,11 +43,23 @@ function log_(ss, rows) {
   if (!rows.length) return;
   var sh = ss.getSheetByName(ALERTS) || ss.insertSheet(ALERTS);
   if (sh.getLastRow() === 0) {
-    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);
     sh.setFrozenRows(1);
+    sh.setHiddenGridlines(true);
+    sh.getRange(1, 1, 1, HEAD.length)
+      .setFontFamily('Comfortaa').setFontWeight('bold').setBackground('#cfe2f3')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle')
+      .setBorder(true, true, true, true, true, false, '#000000', SpreadsheetApp.BorderStyle.SOLID);
+    sh.setRowHeight(1, 30);
   }
   sh.insertRowsAfter(1, rows.length);
   var range = sh.getRange(2, 1, rows.length, HEAD.length);
+  // Same look as the other tabs: grey body, green first column, no inherited header styling.
+  range.setFontFamily('Comfortaa').setFontWeight('normal').setBackground('#f3f3f3')
+    .setHorizontalAlignment('center').setVerticalAlignment('middle')
+    .setBorder(false, true, false, true, false, false, '#000000', SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange(2, 1, rows.length, 1).setBackground('#d9ead3');
+  sh.getRange(2, HEAD.length, rows.length, 1).setHorizontalAlignment('left');
   range.setNumberFormat('@');
   sh.getRange(2, 1, rows.length, 1).setNumberFormat('yyyy-mm-dd hh:mm');
   range.setValues(rows);
