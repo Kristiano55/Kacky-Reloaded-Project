@@ -22,10 +22,9 @@ permissions:
   pages: write
   id-token: write
 
-# Scheduled / manual runs queue behind each other instead of overlapping
-concurrency:
-  group: update-${{ github.event_name == 'push' && 'push' || 'data' }}
-  cancel-in-progress: false
+# No workflow-wide lock: the TAS check and the WR sweep each queue only behind themselves,
+# so a 9-minute WR sweep never holds up the next 10-minute TAS check.
+# They keep separate run-state caches (tas-state-*, wr-state-*); each job writes only its own .state files.
 
 jobs:
   # New TAS runs: fast check, committed and deployed within minutes
@@ -33,6 +32,9 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: tas-check
+      cancel-in-progress: false
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
@@ -44,8 +46,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .state
-          key: state-${{ github.run_id }}
-          restore-keys: state-
+          key: tas-state-${{ github.run_id }}
+          restore-keys: |
+            tas-state-
+            state-
       - name: Fetch TAS runs (TMTAS Exchange)
         if: github.event_name == 'schedule' || inputs.fetch
         env:
@@ -79,8 +83,8 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: .state
-          key: state-${{ github.run_id }}
-      # Every run saves a new state-<run id> copy; only the newest is ever restored.
+          key: tas-state-${{ github.run_id }}
+      # Every run saves a new tas-state-<run id> copy; only the newest is ever restored.
       # Keep the 3 newest as a fallback and delete the rest. Never fails the run.
       - name: Delete old run-state cache copies
         if: always()
@@ -88,7 +92,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          old=$(gh api "repos/${{ github.repository }}/actions/caches?key=state-&sort=created_at&direction=desc&per_page=100" \
+          old=$(gh api "repos/${{ github.repository }}/actions/caches?key=tas-state-&sort=created_at&direction=desc&per_page=100" \
             --jq '.actions_caches[3:][].id')
           n=0
           for id in $old; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" --silent && n=$((n+1)); done
@@ -131,6 +135,9 @@ jobs:
     if: always() && needs.tas.result == 'success' && (github.event_name == 'schedule' || inputs.fetch)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    concurrency:
+      group: wr-sweep
+      cancel-in-progress: false
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
@@ -144,8 +151,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .state
-          key: state-wr-${{ github.run_id }}
-          restore-keys: state-
+          key: wr-state-${{ github.run_id }}
+          restore-keys: |
+            wr-state-
+            state-
       - name: Fetch WRs (Trackmania.io)
         run: node scripts/update.mjs --wr-only
       - name: Check data before saving (on a problem, keep the last good data)
@@ -155,7 +164,16 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: .state
-          key: state-wr-${{ github.run_id }}
+          key: wr-state-${{ github.run_id }}
+      - name: Delete old run-state cache copies
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=$(gh api "repos/${{ github.repository }}/actions/caches?key=wr-state-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[3:][].id')
+          for id in $old; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" --silent || true; done
       - name: Commit data (only when records actually changed)
         id: commit
         run: |

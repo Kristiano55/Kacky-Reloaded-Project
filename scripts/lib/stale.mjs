@@ -12,7 +12,7 @@ export const refreshCandidates = (runs) => (runs || [])
 
 /** When the run's `data` job finished, or null if it didn't succeed (e.g. the gate stood down). */
 export const dataJobDone = (jobs) => {
-  const j = (jobs || []).find((x) => x.name === 'data');
+  const j = (jobs || []).find((x) => x.name === 'tas' || x.name === 'data'); // 'data' = before the TAS/WR split
   return j?.conclusion === 'success' ? j.completed_at : null;
 };
 

@@ -34,6 +34,7 @@ test('refreshCandidates keeps successful non-push runs, newest first; dataJobDon
   assert.deepEqual(refreshCandidates(runs).map((r) => r.id), [4, 1]);
   assert.equal(dataJobDone([{ name: 'gate', conclusion: 'success' }, { name: 'data', conclusion: 'skipped', completed_at: 'x' }]), null);
   assert.equal(dataJobDone([{ name: 'data', conclusion: 'success', completed_at: 'T' }]), 'T');
+  assert.equal(dataJobDone([{ name: 'tas', conclusion: 'success', completed_at: 'U' }]), 'U');
 });
 
 test('decide: open once, stay quiet while open, close when fresh', () => {

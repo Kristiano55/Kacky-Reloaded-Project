@@ -25,7 +25,7 @@ export async function run({ env = process.env, fetch: f = globalThis.fetch, now 
   let lastRefresh = null, openIssue;
   try {
     const { workflow_runs: runs } = await gh('/actions/workflows/update.yml/runs?per_page=50');
-    // a successful run whose gate stood down did no refresh, so check its data job (newest 10 at most)
+    // a successful run whose TAS job was skipped did no refresh, so check that job (newest 10 at most)
     for (const r of refreshCandidates(runs).slice(0, 10)) {
       lastRefresh = dataJobDone((await gh(`/actions/runs/${r.id}/jobs`)).jobs);
       if (lastRefresh) break;
