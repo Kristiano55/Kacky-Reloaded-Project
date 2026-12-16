@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps,
+  replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps, wrDue, runMode,
 } from '../scripts/lib/update.mjs';
 
 const DAY = 86400;
@@ -90,4 +90,19 @@ test('a record with a missing or broken replay link is skipped, not fatal', () =
 test('trackMapId reads map numbers through Trackmania colour codes', () => {
   const byId = { 177: { id: 177 } };
   assert.equal(trackMapId({ uid: 'x', track_name: '$o$i$aa0Kack$05ay Re$09alo$6a0ad$aa0ed $4f0#177' }, {}, byId), 177);
+});
+
+test('wrDue: due when never swept or the gap has elapsed', () => {
+  const MIN = 60_000;
+  assert.equal(wrDue(undefined, 1000), true);
+  assert.equal(wrDue(0, 1000), true);
+  assert.equal(wrDue(1000, 1000 + 10 * MIN), false);
+  assert.equal(wrDue(1000, 1000 + 25 * MIN), true);
+  assert.equal(wrDue(1000, 1000 + 10 * MIN, 5), true);
+});
+
+test('runMode reads --tas-only / --wr-only, both by default', () => {
+  assert.deepEqual(runMode(['node', 'u.mjs']), { tas: true, wr: true });
+  assert.deepEqual(runMode(['node', 'u.mjs', '--tas-only']), { tas: true, wr: false });
+  assert.deepEqual(runMode(['node', 'u.mjs', '--wr-only', '--maps']), { tas: false, wr: true });
 });

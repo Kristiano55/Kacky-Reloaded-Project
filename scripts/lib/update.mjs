@@ -61,3 +61,9 @@ export const campaignMaps = (c, ed, part, campaign) => c.playlist.map((m, i) => 
   name: strip(m.name), author: m.authorplayer?.name || '', at: m.authorScore,
   lb: c.leaderboarduid, campaign, thumb: m.thumbnailUrl || '', file: m.fileUrl || '', tmx: m.exchangeid || 0,
 }));
+
+/** Whether a WR sweep is due: never ran (last missing/0) or at least `gapMin` minutes since `last` (ms). */
+export const wrDue = (last, now, gapMin = 25) => !last || now - last >= gapMin * 60_000;
+
+/** Which parts of update.mjs to run: --tas-only, --wr-only, or both. -> { tas, wr } */
+export const runMode = (argv) => ({ tas: !argv.includes('--wr-only'), wr: !argv.includes('--tas-only') });
