@@ -24,8 +24,10 @@ export const meter = (fraction, label, { pct = false, text } = {}) => {
   return `<div class="meter-row"><div class="meter" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"${text ? ` aria-valuetext="${esc(text)}"` : ''}><i style="width:${p}%"></i></div>${pct ? `<span class="meter-pct">${p}%</span>` : ''}</div>`;
 };
 
-/** Link to a player profile. */
-export const playerLink = (n) => (n ? `<a class="plink" href="#player-${encodeURIComponent(n)}" data-player="${esc(n)}">${esc(n)}</a>` : '');
+const onePlayerLink = (n) => `<a class="plink" href="#player-${encodeURIComponent(n)}" data-player="${esc(n)}">${esc(n)}</a>`;
+
+/** Link to a player profile; a collab ("A, B") links each runner. */
+export const playerLink = (n) => (n ? String(n).split(',').map((x) => x.trim()).filter(Boolean).map(onePlayerLink).join(', ') : '');
 
 /** Coloured "KR4 #231" label that opens the map. */
 export const mapLabel = (m) => `<a href="#map-${m.id}" data-action="map" data-id="${m.id}" style="color:${edColor(m.ed)}"><b>KR${m.ed}</b> #${m.id}</a>`;

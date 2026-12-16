@@ -5,6 +5,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fmt, esc, slug } from '../js/format.js';
+import { runnersOf, credit } from '../js/model.js';
 import { toCsv, feedVersion } from './lib/csv.mjs';
 import { siteData } from './lib/site.mjs';
 
@@ -40,7 +41,10 @@ for (const m of maps) {
   const w = wr[m.uid]?.t ? wr[m.uid] : null;
   const runs = (tas[m.uid] || []).slice().sort((a, b) => a.t - b.t);
   const best = runs[0];
-  for (const [i, r] of runs.entries()) (players[r.by] ||= []).push({ m, r, top: i === 0, gap: w ? r.t - w.t : null });
+  for (const [i, r] of runs.entries()) {
+    const names = runnersOf(r.by);
+    for (const n of names) (players[n] ||= []).push({ m, r, top: i === 0, share: 1 / names.length, gap: w ? r.t - w.t : null });
+  }
   const desc = best
     ? `TAS ${fmt(best.t)} by ${best.by}${w ? ` (${gapTxt(best.t - w.t)} vs WR ${fmt(w.t)} by ${w.by})` : ''}` + (runs.length > 1 ? ` · ${runs.length} TAS runs` : '')
     : `No TAS yet · WR ${fmt(w?.t)}${w ? ` by ${w.by}` : ''} · author ${m.author}`;
@@ -50,9 +54,10 @@ for (const m of maps) {
 }
 for (const [name, list] of Object.entries(players)) {
   const tops = list.filter((x) => x.top);
-  const saved = tops.reduce((s, x) => s + Math.min(x.gap ?? 0, 0), 0);
+  const saved = tops.reduce((s, x) => s + x.share * Math.min(x.gap ?? 0, 0), 0);
+  const count = tops.reduce((s, x) => s + x.share, 0);
   const best = tops.slice().sort((a, b) => (a.gap ?? 0) - (b.gap ?? 0))[0];
-  const desc = `${tops.length} best TAS${tops.length === 1 ? '' : 'es'} · ${list.length} run${list.length === 1 ? '' : 's'}` +
+  const desc = `${credit(count)} best TAS${count === 1 ? '' : 'es'} · ${list.length} run${list.length === 1 ? '' : 's'}` +
     (saved ? ` · ${gapTxt(saved)} vs WR in total` : '') + (best?.gap < 0 ? ` · biggest: KR${best.m.ed} #${best.m.id} (${gapTxt(best.gap)})` : '');
   await writeFile(`p/${slug(name)}.html`, page({
     title: `${name} · Kacky Reloaded TAS`, desc, image: best?.m.thumb || tops[0]?.m.thumb, color: '#c6ff3d',

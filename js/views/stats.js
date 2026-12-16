@@ -1,6 +1,6 @@
 // Stats view: per-edition progress and time saved, ratings, biggest timesaves, runner board.
 import { fmt, fmtGap, score } from '../format.js';
-import { EDITIONS, CUTS, CATEGORIES, runnerBoard, savedPct, savedSum, topBySaved } from '../model.js';
+import { EDITIONS, CUTS, CATEGORIES, runnerBoard, credit, savedPct, savedSum, topBySaved } from '../model.js';
 import { $, store, state, edColor, TMTAS } from '../store.js';
 import { playerLink, meter, mapLabel } from '../html.js';
 
@@ -45,8 +45,8 @@ export function renderStats() {
   </div>
   ${main ? categoryPanel() : ''}
   <div class="panel"><h3>Runners · ${runners.length}</h3>${runners.length ? '' : '<p class="muted">No TAS runs in this edition yet.</p>'}<div class="tw"><table><tr><th>#</th><th>Runner</th><th>TASes</th><th>Saved</th><th>Normal cuts</th><th>Ubers</th><th>Noseboosts</th><th>Avg score</th></tr>
-  ${runners.map((r, i) => `<tr><td class="mono muted">${i + 1}</td><td><b>${playerLink(r.n)}</b></td><td class="mono">${r.ms.length}</td><td class="mono neg">${fmtGap(r.saved)}</td>
-    ${CUTS.map((k) => `<td class="mono">${r.ms.filter((m) => m.cut === k).length}</td>`).join('')}<td class="mono">${score(r.ms)}</td></tr>`).join('')}</table></div></div>`;
+  ${runners.map((r, i) => `<tr><td class="mono muted">${i + 1}</td><td><b>${playerLink(r.n)}</b></td><td class="mono">${credit(r.count)}</td><td class="mono neg">${fmtGap(r.saved)}</td>
+    ${CUTS.map((k) => `<td class="mono">${credit(r.cut(k))}</td>`).join('')}<td class="mono">${score(r.ms)}</td></tr>`).join('')}</table></div></div>`;
 }
 
 // ---- Main menu (Stats on All editions), laid out like the Kackiest Kacky TAS sheet's Main tab ----

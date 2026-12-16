@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, savedPct, savedSum, topBySaved } from '../js/model.js';
+import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, credit, savedPct, savedSum, topBySaved } from '../js/model.js';
 import { videoLinks } from '../scripts/lib/tmtas.mjs';
 
 const raw = {
@@ -129,4 +129,19 @@ test('videoLinks reads video_link from every category of a leaderboardCategories
   };
   assert.deepEqual(videoLinks(j), { 5765: 'https://www.youtube.com/watch?v=gnncDCvhCXU' });
   assert.deepEqual(videoLinks(null), {});
+});
+
+test('collab TAS credit is split between its runners', () => {
+  const collab = buildMaps({ ...raw, tas: { ...raw.tas, u1: [{ by: 'Mumu_Didi, lasyopp', t: 5000, id: 99 }] } });
+  const m = playerSummary(collab, 'Mumu_Didi');
+  assert.equal(m.credit, 0.5);
+  assert.equal(playerSummary(collab, 'lasyopp').credit, 0.5);
+  assert.equal(m.runs.length, 1);
+  const board = runnerBoard(collab);
+  const mumu = board.find((r) => r.n === 'Mumu_Didi');
+  assert.equal(mumu.count, 0.5);
+  assert.equal(mumu.saved, 0.5 * Math.min(collab.find((x) => x.uid === 'u1').gap, 0));
+  assert.ok(!board.some((r) => r.n.includes(',')));
+  assert.equal(credit(0.5), '0.5');
+  assert.equal(credit(3), '3');
 });

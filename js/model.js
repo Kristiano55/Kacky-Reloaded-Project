@@ -80,29 +80,46 @@ export function latestRuns(maps, { ed = 0, dates = {}, videos = [], n = 5 } = {}
     .map((x) => ({ ...x, clip: clipFor(x.m, x.r, videos), date: dates[x.r.id] }));
 }
 
-/** Everything a player has done: all their runs (with rank on the map), best TASes and human WRs. */
+/** Runner names of a run's `by` ("A, B" = a collab between A and B). */
+export const runnersOf = (by) => String(by ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
+/** Share of a run credited to each runner: 1 solo, 0.5 each for a two-runner collab, and so on. */
+export const shareOf = (by) => 1 / Math.max(1, runnersOf(by).length);
+
+/** Credit as text: whole numbers plain, collab shares with one decimal (2.5). */
+export const credit = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+const sumShares = (xs) => xs.reduce((s, x) => s + x.share, 0);
+
+/** Everything a player has done: all their runs (with rank on the map), best TASes and human WRs.
+ * Collab runs count for each runner by their share (`credit`, `saved` and per-edition `n`). */
 export function playerSummary(maps, name) {
   const runs = [];
-  maps.forEach((m) => m.runs.forEach((r, i) => { if (r.by === name) runs.push({ m, r, rank: i + 1 }); }));
+  maps.forEach((m) => m.runs.forEach((r, i) => { if (runnersOf(r.by).includes(name)) runs.push({ m, r, rank: i + 1, share: shareOf(r.by) }); }));
   runs.sort((a, b) => a.m.id - b.m.id);
   const tops = runs.filter((x) => x.rank === 1);
   return {
     runs, tops,
+    credit: sumShares(tops),
     wrs: maps.filter((m) => m.wr?.by === name),
-    saved: savedSum(tops.map((x) => x.m)),
-    perEdition: EDITIONS.map((e) => ({ e, n: tops.filter((x) => x.m.ed === e).length })).filter((x) => x.n),
+    saved: tops.reduce((s, x) => s + x.share * Math.min(x.m.gap ?? 0, 0), 0),
+    perEdition: EDITIONS.map((e) => ({ e, n: sumShares(tops.filter((x) => x.m.ed === e)) })).filter((x) => x.n),
   };
 }
 
 /** Total time saved (ms, negative) over maps whose TAS beats the WR; slower TASes add nothing. */
 export const savedSum = (ms) => ms.reduce((s, m) => s + Math.min(m.gap ?? 0, 0), 0);
 
-/** Runner leaderboard: most best-TASes first, then most time saved. */
+/** Runner leaderboard: most best-TASes first, then most time saved.
+ * A collab best TAS is split between its runners (0.5 each for two), for the count, time saved and cuts. */
 export function runnerBoard(maps) {
   const by = {};
-  maps.filter((m) => m.best).forEach((m) => (by[m.best.by] ||= []).push(m));
-  return Object.entries(by).map(([n, ms]) => ({ n, ms, saved: savedSum(ms) }))
-    .sort((a, b) => b.ms.length - a.ms.length || a.saved - b.saved);
+  maps.filter((m) => m.best).forEach((m) => runnersOf(m.best.by).forEach((n) => (by[n] ||= []).push({ m, share: shareOf(m.best.by) })));
+  return Object.entries(by).map(([n, xs]) => ({
+    n, ms: xs.map((x) => x.m), count: sumShares(xs),
+    saved: xs.reduce((s, x) => s + x.share * Math.min(x.m.gap ?? 0, 0), 0),
+    cut: (k) => sumShares(xs.filter((x) => x.m.cut === k)),
+  })).sort((a, b) => b.count - a.count || a.saved - b.saved);
 }
 
 /** Share of the WR the TAS saves (0.25 = 25% faster); null without both times. */
