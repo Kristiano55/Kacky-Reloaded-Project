@@ -41,6 +41,12 @@
   "forTas": 5.211,
   "outdated": false
  },
+ "fgiMZmzLpnphS6A4tBd8828VUW3": {
+  "cut": "Uber",
+  "rating": "Good",
+  "forTas": 9.376,
+  "outdated": false
+ },
  "HGKq6O2CJeaeGomJuwRgI4BjKEm": {
   "cut": "Noseboost",
   "rating": "Okay",
@@ -51,6 +57,12 @@
   "cut": "No cut",
   "rating": "",
   "forTas": 13.361,
+  "outdated": false
+ },
+ "O62JWUaFlmyaRA1oV_GvH4_QDQ6": {
+  "cut": "No cut",
+  "rating": "Okay",
+  "forTas": 16.692,
   "outdated": false
  },
  "utsUTLxkb1_AlqFb57zH9lnK3Wg": {
@@ -89,6 +101,12 @@
   "forTas": 8.65,
   "outdated": false
  },
+ "MWI4MjBhYmQtZTNhNC00ZmUzLWI": {
+  "cut": "Normal cut",
+  "rating": "Okay",
+  "forTas": 7.56,
+  "outdated": false
+ },
  "MWNiYWVmM2EtMGQwMC00NTBkLWI": {
   "cut": "Normal cut",
   "rating": "Okay",
@@ -101,6 +119,12 @@
   "forTas": 9.417,
   "outdated": false
  },
+ "P3bmK1SOFAzeDI2aYOZKk6Q6Rmg": {
+  "cut": "Uber",
+  "rating": "Great",
+  "forTas": 4.367,
+  "outdated": false
+ },
  "X53y_hiJOSlGcpkdKMlxwnQt1m7": {
   "cut": "Normal cut",
   "rating": "Good",
@@ -111,6 +135,18 @@
   "cut": "Noseboost",
   "rating": "Great",
   "forTas": 10.536,
+  "outdated": false
+ },
+ "pbPjvziQtalLXBificlNieJKo2g": {
+  "cut": "Normal cut",
+  "rating": "Okay",
+  "forTas": 10.654,
+  "outdated": false
+ },
+ "6KZHK6flzg7MfdhkpBTAz3Dy3P2": {
+  "cut": "Normal cut",
+  "rating": "Great",
+  "forTas": 5.67,
   "outdated": false
  },
  "TFmHklLo3LB6yfXgX_PiQHL3rvf": {
@@ -130,5 +166,11 @@
   "rating": "",
   "forTas": 18.604,
   "outdated": true
+ },
+ "N0rsSFI9_s1qkIvFhkc63CLzJXa": {
+  "cut": "Normal cut",
+  "rating": "Okay",
+  "forTas": 9.638,
+  "outdated": false
  }
 }
