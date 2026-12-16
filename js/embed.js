@@ -35,3 +35,16 @@ export function embed(url, parent = 'localhost') {
   if (/\.(mp4|webm|mov)$/i.test(u.pathname)) return { kind: 'video', src: url };
   return null;
 }
+
+/** Same video, same key: share links differ only in tracking or timestamp params (?si=, ?t=, utm_*),
+ *  so YouTube/Twitch/Medal/Streamable links reduce to their player, anything else drops those params. */
+export function videoKey(url) {
+  const e = embed(url);
+  if (e?.kind === 'iframe') return e.src.replace(/[?&](start|time)=[^&]*/g, '');
+  try {
+    const u = new URL(url);
+    for (const k of [...u.searchParams.keys()]) if (/^(si|t|utm_\w+|feature)$/.test(k)) u.searchParams.delete(k);
+    u.hash = '';
+    return u.href;
+  } catch { return String(url); }
+}

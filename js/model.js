@@ -1,5 +1,6 @@
 // Data model: turns the JSON files in data/ into map objects, and answers questions about them.
 // Pure functions (no DOM), so they can be tested with `node --test`.
+import { videoKey } from './embed.js';
 
 export const EDITIONS = [1, 2, 3, 4, 5, 6, 7];
 export const CUTS = ['Normal cut', 'Uber', 'Noseboost'];
@@ -61,10 +62,13 @@ export function clipFor(m, r, videos) {
 export const runVideo = (m, r) => ({ map: m.id, url: r.video, title: '', runner: r.by, forTas: r.t / 1000, outdated: m.best?.id !== r.id, source: 'tmtas' });
 
 /** Sheet videos plus videos attached to runs on TMTAS Exchange (skipping links the sheet already has). */
+//  The same video linked twice (sheet + TMTAS, or share links that differ only by ?si=) shows once per map.
 export function allVideos(maps, videos = []) {
-  const seen = new Set(videos.map((v) => v.url));
-  const extra = maps.flatMap((m) => m.runs.filter((r) => r.video && !seen.has(r.video)).map((r) => runVideo(m, r)));
-  return [...videos, ...extra];
+  const seen = new Set();
+  const once = (v) => { const k = v.map + ' ' + videoKey(v.url); if (seen.has(k)) return false; seen.add(k); return true; };
+  const sheet = videos.filter(once);
+  const extra = maps.flatMap((m) => m.runs.filter((r) => r.video).map((r) => runVideo(m, r))).filter(once);
+  return [...sheet, ...extra];
 }
 
 /** The newest TAS uploads (by upload date, then replay id). */

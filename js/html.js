@@ -50,6 +50,14 @@ export function videoPlayer(url, title, { lazy = true, fallback = `${icon('play'
   return `<iframe src="${esc(e.src)}" title="${esc(title)}" ${lazy ? 'loading="lazy"' : ''} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
 }
 
+/** A grid of video cards: current runs first, videos of older (beaten) runs folded away behind a toggle. */
+export function videoGrid(list, cls = 'vgrid') {
+  const now = list.filter((v) => !v.outdated), old = list.filter((v) => v.outdated);
+  const grid = (l) => `<div class="${cls}">${l.map(videoCard).join('')}</div>`;
+  return (now.length ? grid(now) : '')
+    + (old.length ? `<details class="older"><summary>${old.length} older run${old.length > 1 ? 's' : ''}</summary>${grid(old)}</details>` : '');
+}
+
 /** Video card used on map pages, profiles and the Videos view. */
 export function videoCard(v) {
   const m = v.map ? mapById(v.map) : null;

@@ -2,7 +2,7 @@
 import { esc, fmt, fmtGap } from '../format.js';
 import { $, store, mapById, edColor, TMTAS, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
-import { playerLink, tags, videoCard, copyButton, pageButtons, icon } from '../html.js';
+import { playerLink, tags, videoGrid, copyButton, pageButtons, icon } from '../html.js';
 
 /** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 30-minute data refresh).
  *  Cached for 5 minutes, so reopening a map doesn't ask again. */
@@ -72,7 +72,7 @@ function downloadButtons(m) {
 function draw(m, live = false) {
   const img = m.ts ? `thumbs/${m.id}.webp` : m.thumb;
   const head = img ? `background-image:url('${esc(img)}')` : 'background-image:linear-gradient(135deg,#18202e,#0a0c12)';
-  const videos = store.videos.filter((x) => x.map === m.id).sort((a, b) => a.outdated - b.outdated);
+  const videos = store.videos.filter((x) => x.map === m.id);
   $('#m-body').innerHTML = `
   <div class="m-head" style="${head};--c:${edColor(m.ed)}">
     ${pageButtons(canGoBack())}
@@ -89,7 +89,7 @@ function draw(m, live = false) {
     <h3>TAS runs ${live ? '<span class="muted" style="font-size:11px">· live</span>' : ''}</h3>
     ${runsTable(m)}
   </div>
-  ${videos.length ? `<div class="m-sec"><h3>Videos</h3><div class="vgrid one">${videos.map(videoCard).join('')}</div></div>` : ''}
+  ${videos.length ? `<div class="m-sec"><h3>Videos</h3>${videoGrid(videos, 'vgrid one')}</div>` : ''}
   <div class="m-sec"><div class="links">
     ${downloadButtons(m)}
     <a class="btn" target="_blank" rel="noopener" href="https://trackmania.io/#/leaderboard/${esc(m.uid)}">Trackmania.io leaderboard</a>

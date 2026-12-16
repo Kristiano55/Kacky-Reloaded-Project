@@ -108,6 +108,16 @@ test('runs with a TMTAS Exchange video get a clip and show up in the video list'
   assert.deepEqual(v.map((x) => [x.map, x.runner, x.outdated]), [[1, 'Elliott', false]]);
 });
 
+test('allVideos shows a video once per map even when its share links differ (?si=, sheet + TMTAS)', () => {
+  const ms = [{ id: 90, best: { id: 5 }, runs: [{ id: 5, by: 'Blev', t: 8306, video: 'https://youtu.be/k-Zc9GsZCH4?si=lDfk' }] }];
+  const sheet = [
+    { map: 90, url: 'https://youtu.be/k-Zc9GsZCH4?si=Zt5w' },
+    { map: 90, url: 'https://www.youtube.com/watch?v=k-Zc9GsZCH4' },
+    { map: 91, url: 'https://youtu.be/k-Zc9GsZCH4' },
+  ];
+  assert.deepEqual(allVideos(ms, sheet).map((v) => v.map), [90, 91]);
+});
+
 test('videoLinks reads video_link from every category of a leaderboardCategories response', () => {
   const j = {
     Vanilla: { replay_count: 0, replays: [] },

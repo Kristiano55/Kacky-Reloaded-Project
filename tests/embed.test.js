@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { embed } from '../js/embed.js';
+import { embed, videoKey } from '../js/embed.js';
 
 const src = (u) => embed(u, 'site.example')?.src;
 
@@ -28,4 +28,10 @@ test('anything else, or anything unsafe, is not embedded', () => {
   assert.equal(embed('not a url'), null);
   assert.equal(embed('javascript:alert(1)'), null);
   assert.equal(embed('https://youtube.com/watch?v=a"b'), null);
+});
+
+test('videoKey ignores tracking and timestamp params', () => {
+  assert.equal(videoKey('https://youtu.be/abc?si=x'), videoKey('https://www.youtube.com/watch?v=abc&t=30'));
+  assert.equal(videoKey('https://example.com/a.mp4?utm_source=x'), 'https://example.com/a.mp4');
+  assert.notEqual(videoKey('https://youtu.be/abc'), videoKey('https://youtu.be/abd'));
 });
