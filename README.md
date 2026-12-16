@@ -13,7 +13,7 @@ Trackmania.io ──┐                               ┌──► data/*.json �
 TMTAS Exchange ─┼─► scripts/update.mjs ─────────┤
 Google Sheet ───┘   scripts/gsheet_sync.mjs     └──► data/inputs/*.txt   (tools/extract, GBX.NET)
                          ▲                                   │
-       .github/workflows/update.yml, every 30 min            └──► deploy: scripts/build_pages.mjs (share pages, sheet feeds)
+       .github/workflows/update.yml, every 10 min            └──► deploy: scripts/build_pages.mjs (share pages, sheet feeds)
 ```
 
 The data job commits only when a record actually changes; deploys run the checks, lint and tests first.
@@ -76,7 +76,7 @@ Upload the replay to **[tmtas.exchange/upload](https://tmtas.exchange/upload)**.
 - **Maps tab:** WR / TAS columns import themselves from this site (`data/sheet_core.csv`, `data/sheet_extra.csv`, generated at deploy). People fill in **Cut**, **Rating**, **Video link** and **Video title**.
 - **Compilations tab:** videos not tied to one map.
 - **Main tab:** progress, per-edition time saved, cut counts, ratings and a runner leaderboard.
-- Every 30 min the data job reads those columns (`scripts/gsheet_sync.mjs`, CSV export, no credentials) into `data/classify.json` and `data/videos.json`.
+- Every 10 min the tas job reads those columns (`scripts/gsheet_sync.mjs`, CSV export, no credentials) into `data/classify.json` and `data/videos.json`.
 - A tag or video remembers which TAS it was added for. When a faster TAS replaces that run, it turns red in the sheet and the site stops showing it as current.
 
 ### Auto-refresh and Alerts tab ([`sheet/webhook.gs`](sheet/webhook.gs))

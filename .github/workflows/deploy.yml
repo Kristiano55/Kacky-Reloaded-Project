@@ -1,0 +1,68 @@
+name: Deploy site
+
+# Reusable: called by update.yml after a push or a data commit.
+on:
+  workflow_call:
+    inputs:
+      full_checks:
+        description: 'Run type check, lint and tests too (code changes); otherwise only validate data.'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Data-only bot commits never change code, so they only re-check the data
+      - name: Check and test (a broken build never reaches the site)
+        run: |
+          if [ "${{ inputs.full_checks }}" = "true" ]; then
+            npm run -s check && npm run -s lint && npm test
+          fi
+          node scripts/validate_data.mjs
+      - name: Build share pages, sheet feeds and data/site.json
+        run: node scripts/build_pages.mjs
+      - name: Bundle and minify into _site/
+        run: node scripts/bundle.mjs
+      - name: Cache-bust assets
+        working-directory: _site
+        run: node ../scripts/cache_bust.mjs "${GITHUB_SHA::8}"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      # GitHub's artifact API sometimes lags a few seconds behind the upload
+      # ("No artifacts named github-pages were found"), so wait briefly and retry once.
+      - run: sleep 10
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+      # The sheet's Maps tab re-imports the new CSV feeds now instead of within ~1 h (no-op without the secret)
+      - name: Refresh the Google Sheet
+        if: steps.deploy.outcome == 'success' || steps.deploy_retry.outcome == 'success'
+        continue-on-error: true
+        env:
+          SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+        run: node scripts/sheet_refresh.mjs "${{ github.run_id }}-${{ github.run_attempt }}"
