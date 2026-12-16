@@ -10,6 +10,11 @@
  *     "Who has access: Anyone", and put the web app URL in the repo secret SHEET_WEBHOOK. Keep it private.
  *     After editing this file, Deploy > Manage deployments > edit > New version.
  *
+ *   - Update on edit (optional): Kacky > Set GitHub token, paste a fine-grained token for this repo with
+ *     "Actions: Read and write" only, then Kacky > Install auto-refresh again. A minute after you stop editing
+ *     a KR tab's Cut/Rating/Video columns or the Compilations tab, the sheet starts the site's update job,
+ *     so new tags and clips go live in ~5 min instead of waiting for GitHub's (unreliable) schedule.
+ *
  * Events (JSON POST):
  *   { type: 'runs',    at, rows: [[map#, edition, runner, time, rank, gap, category, video, link], ...] }
  *   { type: 'alert',   at, kind: 'Stale data' | 'Recovered', details, link }
@@ -19,6 +24,12 @@ var SITE = 'https://kristiano55.github.io/Kacky-Reloaded-Project';
 var VERSION_KEY = 'feedVersion';
 var MAX_ALERTS = 1000; // newest data rows kept on the Alerts tab
 var ALERTS = 'Alerts';
+var REPO = 'Kristiano55/Kacky-Reloaded-Project';
+var TOKEN_KEY = 'githubToken';
+var DIRTY_KEY = 'editedAt';     // ms of the last edit the site hasn't picked up yet
+var SENT_KEY = 'dispatchedAt';  // ms of the last update job we started
+var QUIET_MS = 60 * 1000;       // wait this long after the last edit, so a burst of edits is one job
+var MIN_GAP_MS = 3 * 60 * 1000; // never start jobs closer together than this
 var HEAD = ['Detected', 'Type', 'Map #', 'Edition', 'Runner', 'Time', 'Rank', 'Gap vs WR', 'Category', 'Video', 'Details / link'];
 
 function doPost(e) {
@@ -120,15 +131,98 @@ function poll() {
   }
 }
 
-// Installs the 5-minute poll trigger (replacing any earlier one).
+// Installable on-edit trigger: remember that the site's tags/videos changed. Only the typed columns count
+// (KR1..KR7 Cut/Rating/Video link/Video title = I:L, any column of Compilations); the rest is imported data.
+function markEdited(e) {
+  try {
+    var r = e && e.range;
+    if (!r) return;
+    var name = r.getSheet().getName();
+    var typed = name === 'Compilations' ||
+      (/^KR\d+$/.test(name) && r.getLastColumn() >= 9 && r.getColumn() <= 12);
+    if (typed) PropertiesService.getScriptProperties().setProperty(DIRTY_KEY, String(Date.now()));
+  } catch (err) { /* never block an edit */ }
+}
+
+// Every minute: once edits have been quiet for QUIET_MS, start the site's update job (one per burst of edits).
+function flush() {
+  var props = PropertiesService.getScriptProperties();
+  var edited = Number(props.getProperty(DIRTY_KEY) || 0);
+  var now = Date.now();
+  if (!edited || now - edited < QUIET_MS) return;
+  if (now - Number(props.getProperty(SENT_KEY) || 0) < MIN_GAP_MS) return;
+  if (!props.getProperty(TOKEN_KEY)) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  try {
+    if (props.getProperty(DIRTY_KEY) !== String(edited)) return; // edited again meanwhile: next minute
+    if (dispatch_()) {
+      props.setProperty(SENT_KEY, String(now));
+      props.deleteProperty(DIRTY_KEY);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Starts update.yml on main without the TMTAS fetch: it reads this sheet, commits tags/videos and deploys.
+function dispatch_() {
+  var token = PropertiesService.getScriptProperties().getProperty(TOKEN_KEY);
+  if (!token) return false;
+  try {
+    var res = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/update.yml/dispatches', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ ref: 'main', inputs: { fetch: false } }),
+      muteHttpExceptions: true
+    });
+    var code = res.getResponseCode();
+    if (code !== 204) console.warn('GitHub dispatch failed: HTTP ' + code + ' ' + res.getContentText().slice(0, 200));
+    return code === 204;
+  } catch (err) {
+    console.warn('GitHub dispatch failed: ' + err);
+    return false;
+  }
+}
+
+// Installs the 5-minute poll trigger, and the on-edit + 1-minute update triggers (replacing earlier ones).
 function setup() {
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'poll') ScriptApp.deleteTrigger(triggers[i]);
+    var fn = triggers[i].getHandlerFunction();
+    if (fn === 'poll' || fn === 'markEdited' || fn === 'flush') ScriptApp.deleteTrigger(triggers[i]);
   }
   ScriptApp.newTrigger('poll').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('markEdited').forSpreadsheet(SpreadsheetApp.getActiveSpreadsheet()).onEdit().create();
+  ScriptApp.newTrigger('flush').timeBased().everyMinutes(1).create();
   poll();
-  toast_('Auto-refresh installed: the Maps tab checks the site every 5 minutes.');
+  var hasToken = !!PropertiesService.getScriptProperties().getProperty(TOKEN_KEY);
+  toast_('Auto-refresh installed. ' + (hasToken
+    ? 'Edits to tags and videos now start a site update a minute after you stop editing.'
+    : 'Use Kacky > Set GitHub token to also update the site after edits.'));
+}
+
+// Stores the GitHub token in this script's properties (never in the sheet).
+function setToken() {
+  var ui = SpreadsheetApp.getUi();
+  var r = ui.prompt('GitHub token', 'Fine-grained token for ' + REPO + ' with "Actions: Read and write". Leave empty to remove it.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var t = r.getResponseText().trim();
+  var props = PropertiesService.getScriptProperties();
+  if (t) props.setProperty(TOKEN_KEY, t); else props.deleteProperty(TOKEN_KEY);
+  toast_(t ? 'Token saved.' : 'Token removed.');
+}
+
+// Menu: start the site update now (same as an edit, without waiting).
+function updateSiteNow() {
+  if (!PropertiesService.getScriptProperties().getProperty(TOKEN_KEY)) return toast_('Set a GitHub token first (Kacky > Set GitHub token).');
+  var ok = dispatch_();
+  if (ok) {
+    PropertiesService.getScriptProperties().setProperty(SENT_KEY, String(Date.now()));
+    PropertiesService.getScriptProperties().deleteProperty(DIRTY_KEY);
+  }
+  toast_(ok ? 'Site update started: live in about 5 minutes.' : 'Could not start the update. Check the token (Extensions > Apps Script > Executions).');
 }
 
 function refreshNow() {
@@ -140,7 +234,10 @@ function refreshNow() {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Kacky')
     .addItem('Refresh feeds now', 'refreshNow')
+    .addItem('Update site now', 'updateSiteNow')
+    .addSeparator()
     .addItem('Install auto-refresh (every 5 min)', 'setup')
+    .addItem('Set GitHub token', 'setToken')
     .addToUi();
 }
 
