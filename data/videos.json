@@ -1,10 +1,34 @@
 [
  {
+  "map": 1,
+  "url": "https://youtu.be/aDwWpeNJZ7M",
+  "title": "",
+  "runner": "QQ_kewkew",
+  "forTas": 7.395,
+  "outdated": false
+ },
+ {
+  "map": 2,
+  "url": "https://youtu.be/ubkP2nGhLII",
+  "title": "",
+  "runner": "QQ_kewkew",
+  "forTas": 7.481,
+  "outdated": false
+ },
+ {
   "map": 4,
   "url": "https://youtu.be/lVZfjyRFGhc",
   "title": "",
   "runner": "Kristiano",
   "forTas": 12.994,
+  "outdated": false
+ },
+ {
+  "map": 5,
+  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1573806194957615146",
+  "title": "KR #5 (Razzer, Discord upload)",
+  "runner": "Razzer",
+  "forTas": 8.922,
   "outdated": false
  },
  {
@@ -24,11 +48,123 @@
   "outdated": false
  },
  {
+  "map": 11,
+  "url": "https://youtu.be/kOhII_GKU8U",
+  "title": "[TAS] Kacky Reloaded #11 7.241 (-0.193)",
+  "runner": "Ibozz91",
+  "forTas": 7.241,
+  "outdated": false
+ },
+ {
+  "map": 12,
+  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1573854925954490470",
+  "title": "KR #12 (Razzer, Discord upload)",
+  "runner": "Razzer",
+  "forTas": 8.192,
+  "outdated": false
+ },
+ {
+  "map": 13,
+  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1573854520872804433",
+  "title": "KR #13 (Razzer, Discord upload)",
+  "runner": "Razzer",
+  "forTas": 13.361,
+  "outdated": false
+ },
+ {
+  "map": 19,
+  "url": "https://medal.tv/games/trackmania/clips/o3O4uKGXZO5pDzDx8?invite=cr-MSxzSEUsNTg2NTA4NTgw",
+  "title": "",
+  "runner": "LckerBierchen",
+  "forTas": 19.477,
+  "outdated": false
+ },
+ {
+  "map": 22,
+  "url": "https://medal.tv/games/trackmania/clips/o6VZ8SDtmNS12OaCj?invite=cr-MSxiSHEsNDQxMTA4NTAw",
+  "title": "",
+  "runner": "NewcastleBagel93",
+  "forTas": 8.136,
+  "outdated": false
+ },
+ {
+  "map": 24,
+  "url": "https://streamable.com/3s4pee",
+  "title": "",
+  "runner": "Bluefox",
+  "forTas": 10.828,
+  "outdated": false
+ },
+ {
   "map": 36,
   "url": "https://youtu.be/brSrKJhUuo0",
   "title": "",
   "runner": "Mumu_Didi",
   "forTas": 16.692,
+  "outdated": false
+ },
+ {
+  "map": 47,
+  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1574588390828019782",
+  "title": "KR #47 (Razzer, Discord upload)",
+  "runner": "Razzer",
+  "forTas": 9.233,
+  "outdated": false
+ },
+ {
+  "map": 48,
+  "url": "https://youtu.be/2BhVk9kr3Ss",
+  "title": "",
+  "runner": "Mumu_Didi",
+  "forTas": 6.762,
+  "outdated": false
+ },
+ {
+  "map": 50,
+  "url": "https://medal.tv/games/trackmania/clips/o7h5zObekPnglaIMR",
+  "title": "[TAS] kr50 12.168 (-02.462)",
+  "runner": "LckerBierchen",
+  "forTas": 12.168,
+  "outdated": false
+ },
+ {
+  "map": 52,
+  "url": "https://youtu.be/zcEPwViMgZ0",
+  "title": "[TAS] Kacky Reloaded #52 in 6.817 (-0.540 WR)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 59,
+  "url": "https://youtu.be/h0t7SciiA28",
+  "title": "",
+  "runner": "Mumu_Didi",
+  "forTas": 7.263,
+  "outdated": false
+ },
+ {
+  "map": 61,
+  "url": "https://youtu.be/qJ9T06OUIjU",
+  "title": "[TAS] Kacky Reloaded #61[v2] in 15.454 (-13.624 WR)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 64,
+  "url": "https://youtu.be/sif5VBi_aP0",
+  "title": "",
+  "runner": "Mumu_Didi",
+  "forTas": 5.829,
+  "outdated": false
+ },
+ {
+  "map": 78,
+  "url": "https://streamable.com/xlga1a",
+  "title": "[TAS] Kacky Reloaded #78 - 4.018 (-0.777 TAS)",
+  "runner": "Kristiano",
+  "forTas": 4.018,
   "outdated": false
  },
  {
@@ -56,6 +192,54 @@
   "outdated": false
  },
  {
+  "map": 156,
+  "url": "https://streamable.com/nz928n",
+  "title": "",
+  "runner": "Kristiano",
+  "forTas": 6.289,
+  "outdated": false
+ },
+ {
+  "map": 164,
+  "url": "https://medal.tv/games/trackmania/clips/naYyZRpNFnYvTRMQm",
+  "title": "#164 cut (-6.123 rta)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 169,
+  "url": "https://youtu.be/LFDsYkzh7a8",
+  "title": "[TAS] Kacky Reloaded #169 13.862 (-6.149 RTA)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 186,
+  "url": "https://youtu.be/TtoQQnMkPpg",
+  "title": "",
+  "runner": "QQ_kewkew",
+  "forTas": 10.281,
+  "outdated": false
+ },
+ {
+  "map": 214,
+  "url": "https://youtu.be/UIIi6sxNmPs",
+  "title": "[TAS] Kacky Reloaded #214 in 15.645 (-12.261 WR)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 231,
+  "url": "https://youtu.be/KRQc6mQQPKU",
+  "title": "[TAS] Kacky Reloaded #231 - 31.874 by Razzer (-4.812)",
+  "runner": "Razzer",
+  "forTas": 31.874,
+  "outdated": false
+ },
+ {
   "map": 233,
   "url": "https://youtu.be/GNsnDxfTGZE",
   "title": "",
@@ -80,11 +264,59 @@
   "outdated": false
  },
  {
+  "map": 251,
+  "url": "https://medal.tv/games/trackmania/clips/njCIVqCVTZwXsjhG_",
+  "title": "[TAS] kr251 16.257 (-10.033)",
+  "runner": "LckerBierchen",
+  "forTas": 16.257,
+  "outdated": false
+ },
+ {
   "map": 267,
   "url": "https://youtu.be/drdMIlQDcoc",
   "title": "",
   "runner": "Kristiano",
   "forTas": 8.379,
+  "outdated": false
+ },
+ {
+  "map": 286,
+  "url": "https://medal.tv/games/trackmania/clips/nmFQrArsxzxl4-s4V",
+  "title": "[TAS] kr286 15.598 (-16.006)",
+  "runner": "LckerBierchen",
+  "forTas": 15.598,
+  "outdated": false
+ },
+ {
+  "map": 300,
+  "url": "https://youtu.be/ir6KZKI9GG0",
+  "title": "[TAS] Kacky Reloaded #300 in 9.165 (-7.484 WR)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 305,
+  "url": "https://youtu.be/fKQYkro91q4",
+  "title": "[TAS] Kacky Reloaded #305 in 9.417 (-0.386 WR)",
+  "runner": "Blev_TM",
+  "forTas": 9.417,
+  "outdated": false
+ },
+ {
+  "map": 316,
+  "url": "https://youtu.be/oXWGQcCq7UA",
+  "title": "[TAS] Kacky Reloaded #316 - 9.961 (-5.767 WR)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 328,
+  "url": "https://youtu.be/w5nvzyY-gYw",
+  "title": "",
+  "runner": "QQ_kewkew",
+  "forTas": 18.078,
   "outdated": false
  },
  {
@@ -104,11 +336,27 @@
   "outdated": false
  },
  {
+  "map": 355,
+  "url": "https://medal.tv/games/trackmania/clips/np6Y73qjAiQTmm1QJ",
+  "title": "[TAS] kr355 03.944 (-05.692)",
+  "runner": "LckerBierchen",
+  "forTas": 3.944,
+  "outdated": false
+ },
+ {
   "map": 368,
   "url": "https://medal.tv/games/trackmania/clips/nWI2Z2iqyiDvhoR7v?invite=cr-MSxnTnosNTg2NTA4NTgw",
   "title": "",
   "runner": "LckerBierchen",
   "forTas": 8.679,
+  "outdated": false
+ },
+ {
+  "map": 369,
+  "url": "https://youtu.be/VQb4iNF6J1w",
+  "title": "",
+  "runner": "QQ_kewkew",
+  "forTas": 9.957,
   "outdated": false
  },
  {
@@ -120,11 +368,35 @@
   "outdated": false
  },
  {
+  "map": 377,
+  "url": "https://youtu.be/K1crIUQrr5M",
+  "title": "[TAS] Kacky Reloaded #377 in 8.381 (-16.463 WR)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 386,
+  "url": "https://medal.tv/games/trackmania/clips/nauX3uuXq2oE9_WfD",
+  "title": "#386 cut2 (-2.09 rta)",
+  "runner": "",
+  "forTas": null,
+  "outdated": false
+ },
+ {
   "map": 392,
   "url": "https://youtu.be/InArUclKrcY",
   "title": "",
   "runner": "Kristiano",
   "forTas": 10.536,
+  "outdated": false
+ },
+ {
+  "map": 394,
+  "url": "https://medal.tv/games/trackmania/clips/nkRqT6bYgLrdWUWrM",
+  "title": "[TAS] kr394 08.308 (-03.816)",
+  "runner": "LckerBierchen",
+  "forTas": 8.308,
   "outdated": false
  },
  {
@@ -144,11 +416,115 @@
   "outdated": false
  },
  {
+  "map": 430,
+  "url": "https://medal.tv/games/trackmania/clips/nv1KZgpgKuQL3fhGK",
+  "title": "[TAS] kr430 12.424 (-07.848)",
+  "runner": "LckerBierchen",
+  "forTas": 12.424,
+  "outdated": false
+ },
+ {
+  "map": 433,
+  "url": "https://youtu.be/ooXQCECVFsg",
+  "title": "[TAS] Kacky Reloaded #433 - 9.879 (-2.185 RTA)",
+  "runner": "Nebula_TM",
+  "forTas": 9.879,
+  "outdated": false
+ },
+ {
+  "map": 442,
+  "url": "https://youtu.be/jA6taaQQZIE",
+  "title": "[TAS] Kacky Reloaded #442 14.796 (-0.183 RTA)",
+  "runner": "Sneak",
+  "forTas": 14.796,
+  "outdated": false
+ },
+ {
+  "map": 445,
+  "url": "https://youtu.be/1ah5dku5Xvo",
+  "title": "[TAS] Kacky Reloaded #445 16.915 (-6.248 WR)",
+  "runner": "Sneak",
+  "forTas": 16.915,
+  "outdated": false
+ },
+ {
   "map": 449,
   "url": "https://medal.tv/games/trackmania/clips/nQuYfLXFXdZfWtBfW?invite=cr-MSxuUHAsNDQxMTA4NTAw",
   "title": "",
   "runner": "NewcastleBagel93",
   "forTas": 11.161,
+  "outdated": false
+ },
+ {
+  "map": 451,
+  "url": "https://medal.tv/games/trackmania/clips/o1ZwsxibfC0nTQEBI",
+  "title": "kacky reloaded #451 tas 56.577 (-19.916s rta)",
+  "runner": "Bluefox",
+  "forTas": 69.22,
+  "outdated": false
+ },
+ {
+  "map": 453,
+  "url": "https://youtu.be/rXTphyCQymw",
+  "title": "[TAS] Kacky Reloaded #453 - 9.685 (-10.496 RTA, -0.840 prev. TAS)",
+  "runner": "Magubv",
+  "forTas": 9.685,
+  "outdated": false
+ },
+ {
+  "map": 454,
+  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1574826148930650202",
+  "title": "KR #454 (Razzer, Discord upload)",
+  "runner": "Razzer",
+  "forTas": 11.43,
+  "outdated": false
+ },
+ {
+  "map": 460,
+  "url": "https://youtu.be/TOWEmq9az5w",
+  "title": "",
+  "runner": "Razzer",
+  "forTas": 12.108,
+  "outdated": false
+ },
+ {
+  "map": 471,
+  "url": "https://streamable.com/y5f93p",
+  "title": "",
+  "runner": "Bluefox",
+  "forTas": 11.39,
+  "outdated": false
+ },
+ {
+  "map": 474,
+  "url": "https://streamable.com/gz4qh7",
+  "title": "Kacky Reloaded 474 (-4.020 TAS)",
+  "runner": "Kristiano",
+  "forTas": 12.782,
+  "outdated": false
+ },
+ {
+  "map": 478,
+  "url": "https://medal.tv/games/trackmania/clips/o4O8czBHyuvIZwbFy?invite=cr-MSx4TGMsNTg2NTA4NTgw",
+  "title": "",
+  "runner": "LckerBierchen",
+  "forTas": 19.696,
+  "outdated": false
+ },
+ {
+  "map": 480,
+  "url": "https://streamable.com/tx5vu9",
+  "title": "[TAS] Kacky Reloaded #480 (-4.971 WR)",
+  "runner": "Mevns",
+  "forTas": 18.194,
+  "outdated": false
+ },
+ {
+  "map": 484,
+  "url": "https://streamable.com/zg63js",
+  "title": "",
+  "runner": "pena1g",
+  "forTas": 9.961,
   "outdated": false
  },
  {
@@ -160,6 +536,30 @@
   "outdated": false
  },
  {
+  "map": 490,
+  "url": "https://youtu.be/kI-lHXWpur4?t=10",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #490",
+  "runner": "Sneak",
+  "forTas": 9.555,
+  "outdated": false
+ },
+ {
+  "map": 491,
+  "url": "https://youtu.be/kI-lHXWpur4?t=23",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #491",
+  "runner": "Sneak",
+  "forTas": 14.692,
+  "outdated": false
+ },
+ {
+  "map": 496,
+  "url": "https://youtu.be/kI-lHXWpur4?t=41",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #496",
+  "runner": "Sneak",
+  "forTas": 14.623,
+  "outdated": false
+ },
+ {
   "map": 498,
   "url": "https://streamable.com/mc2bkb",
   "title": "",
@@ -168,11 +568,139 @@
   "outdated": false
  },
  {
+  "map": 500,
+  "url": "https://youtu.be/kI-lHXWpur4?t=59",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #500",
+  "runner": "Sneak",
+  "forTas": 15.051,
+  "outdated": false
+ },
+ {
+  "map": 501,
+  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1574035753241944206",
+  "title": "KR 501 (Razzer, Discord upload)",
+  "runner": "Razzer",
+  "forTas": 15.48,
+  "outdated": false
+ },
+ {
+  "map": 502,
+  "url": "https://youtu.be/kI-lHXWpur4?t=78",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #502",
+  "runner": "Sneak",
+  "forTas": 21.949,
+  "outdated": false
+ },
+ {
+  "map": 508,
+  "url": "https://youtu.be/kI-lHXWpur4?t=104",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #508",
+  "runner": "Sneak",
+  "forTas": 13.658,
+  "outdated": false
+ },
+ {
+  "map": 510,
+  "url": "https://youtu.be/kI-lHXWpur4?t=122",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #510",
+  "runner": "Sneak",
+  "forTas": 9.754,
+  "outdated": false
+ },
+ {
   "map": 512,
   "url": "https://medal.tv/games/trackmania/clips/nXUHUhGuNJiX4FLgg?invite=cr-MSxNWjEsNDQxMTA4NTAw",
   "title": "",
   "runner": "NewcastleBagel93",
   "forTas": 24.983,
+  "outdated": false
+ },
+ {
+  "map": 515,
+  "url": "https://youtu.be/kI-lHXWpur4?t=154",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #515",
+  "runner": "Sneak",
+  "forTas": 26.79,
+  "outdated": false
+ },
+ {
+  "map": 524,
+  "url": "https://youtu.be/Q4nWHv4RFx4",
+  "title": "",
+  "runner": "Mumu_Didi",
+  "forTas": 10.968,
+  "outdated": false
+ },
+ {
+  "map": 490,
+  "url": "https://youtu.be/kI-lHXWpur4?t=10",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 491,
+  "url": "https://youtu.be/kI-lHXWpur4?t=23",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 496,
+  "url": "https://youtu.be/kI-lHXWpur4?t=41",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 500,
+  "url": "https://youtu.be/kI-lHXWpur4?t=59",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 502,
+  "url": "https://youtu.be/kI-lHXWpur4?t=78",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 508,
+  "url": "https://youtu.be/kI-lHXWpur4?t=104",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 510,
+  "url": "https://youtu.be/kI-lHXWpur4?t=122",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 514,
+  "url": "https://youtu.be/kI-lHXWpur4?t=135",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (15.519, not best TAS)",
+  "runner": "Sneak",
+  "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 515,
+  "url": "https://youtu.be/kI-lHXWpur4?t=154",
+  "title": "[TAS] 9 TASes on Kacky Reloaded 7",
+  "runner": "Sneak",
+  "forTas": null,
   "outdated": false
  }
 ]
