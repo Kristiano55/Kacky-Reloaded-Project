@@ -265,3 +265,7 @@ button.pg{font:inherit;color:inherit;text-align:left;width:100%}
 .mm-ed>span{text-align:right;font-size:12px}
 .mm-links{margin:0;padding-left:18px;display:grid;gap:8px}
 .mm-cats{flex-wrap:wrap;margin-bottom:10px;width:fit-content;max-width:100%}
+/* --- wt-d --- */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.foot a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 50%,transparent)}
+.foot a:hover,.foot a:focus-visible{text-decoration-color:currentColor}
