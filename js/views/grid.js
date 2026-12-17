@@ -42,6 +42,9 @@ const cancelIdle = window.cancelIdleCallback || clearTimeout;
 
 let drawn = null; // the HTML currently in (or being appended to) #grid
 let pending = null; // id of the scheduled chunk
+// After a reload or Back from another site the browser restores the old scroll position:
+// draw every card at once the first time so the page is tall enough to land there.
+let drawAll = typeof performance !== 'undefined' && ['reload', 'back_forward'].includes(performance.getEntriesByType?.('navigation')[0]?.type);
 export function renderGrid() {
   const list = filterMaps(store.maps, state);
   $('#empty').hidden = list.length > 0;
@@ -51,9 +54,10 @@ export function renderGrid() {
   drawn = html;
   if (pending != null) { cancelIdle(pending); pending = null; }
   const grid = $('#grid');
-  grid.innerHTML = cards.slice(0, FIRST).join('');
+  let i = drawAll ? cards.length : FIRST;
+  drawAll = false;
+  grid.innerHTML = cards.slice(0, i).join('');
   lazyThumbs(grid);
-  let i = FIRST;
   const next = () => {
     pending = null;
     const tmp = document.createElement('template');

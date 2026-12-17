@@ -21,6 +21,7 @@ export function renderHeroStats() {
 /** Per-edition progress cards and edition chips; rebuild when the data changes. */
 export function renderHeader() {
   const maps = store.maps;
+  if (maps.length) $('#mapCount').textContent = maps.length;
 
   $('#progress').innerHTML = EDITIONS.map((e) => {
     const ms = maps.filter((m) => m.ed === e), d = ms.filter((m) => m.best).length;
