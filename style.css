@@ -296,3 +296,10 @@ tr.click:focus-visible { outline: 2px solid var(--acc2, #6cf); outline-offset: -
 .vmedia.novid .vlink:hover{border-color:var(--acc);color:var(--acc)}
 .vmedia.novid .vlink:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.vf-thumb,.vf-btn{transition:none}.vfacade:hover .vf-btn,.vfacade:hover .vf-thumb{transform:none}}
+/* --- wt-c --- */
+/* Map cards are <button>s, so their parts are <span>s; restore block layout. */
+.card>.thumb,.card .cb,.card .au,.card .delta,.card .rows{display:block}
+.card .rows{display:grid}
+.card .r,.card .tags{display:flex}
+.card .num{display:block}
+.card .num small{margin-right:0}
