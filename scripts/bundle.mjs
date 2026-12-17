@@ -26,6 +26,7 @@ await writeFile(`${OUT}/.nojekyll`, '');
 await cp('sw.js', `${OUT}/sw.js`); // offline support; registered by the bundled page only
 
 const copy = async (from, to = from) => { if (existsSync(from)) await cp(from, `${OUT}/${to}`, { recursive: true }); };
+await copy('og.png');
 for (const d of ['fonts', 'thumbs', 'm', 'p', 'data/inputs']) await copy(d);
 for (const f of ['site.json', 'version.json', 'sheet_core.csv', 'sheet_extra.csv']) await copy(`data/${f}`);
 // raw JSON stays published for anyone building on the data (bots, other sites)
