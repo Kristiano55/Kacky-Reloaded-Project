@@ -145,3 +145,12 @@ test('collab TAS credit is split between its runners', () => {
   assert.equal(credit(0.5), '0.5');
   assert.equal(credit(3), '3');
 });
+
+test('canonicalName resolves runner / WR holder casing', async () => {
+  const { canonicalName } = await import('../js/model.js');
+  assert.equal(canonicalName(maps, 'vito'), 'Vito');
+  assert.equal(canonicalName(maps, 'ELLIOTT'), 'Elliott');
+  assert.equal(canonicalName(maps, 'zed'), 'Zed');
+  assert.equal(canonicalName(maps, 'NobodyAtAll'), null);
+  assert.equal(canonicalName(maps, ''), null);
+});

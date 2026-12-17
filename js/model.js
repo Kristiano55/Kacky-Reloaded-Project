@@ -93,6 +93,17 @@ const sumShares = (xs) => xs.reduce((s, x) => s + x.share, 0);
 
 /** Everything a player has done: all their runs (with rank on the map), best TASes and human WRs.
  * Collab runs count for each runner by their share (`credit`, `saved` and per-edition `n`). */
+/** The known spelling of a runner / WR holder name, matched case-insensitively; null if nobody has it. */
+export function canonicalName(maps, name) {
+  const want = String(name ?? '').trim().toLowerCase();
+  if (!want) return null;
+  for (const m of maps) {
+    for (const r of m.runs) for (const n of runnersOf(r.by)) if (n.toLowerCase() === want) return n;
+    if (m.wr?.by && m.wr.by.toLowerCase() === want) return m.wr.by;
+  }
+  return null;
+}
+
 export function playerSummary(maps, name) {
   const runs = [];
   maps.forEach((m) => m.runs.forEach((r, i) => { if (runnersOf(r.by).includes(name)) runs.push({ m, r, rank: i + 1, share: shareOf(r.by) }); }));

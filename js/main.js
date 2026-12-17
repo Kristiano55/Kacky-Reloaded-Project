@@ -59,9 +59,13 @@ function update(changes, { scroll = false } = {}) {
   if (scroll) window.scrollTo({ top: $('main').offsetTop - 70, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
 }
 
+const flashes = new WeakMap(); // button → { label: original innerHTML, timer }
 function flash(btn, text = 'Copied') {
-  const old = btn.innerHTML; btn.textContent = text;
-  setTimeout(() => (btn.innerHTML = old), 1500);
+  const f = flashes.get(btn) || { label: btn.innerHTML };
+  clearTimeout(f.timer);
+  btn.textContent = text;
+  f.timer = setTimeout(() => { btn.innerHTML = f.label; flashes.delete(btn); }, 1500);
+  flashes.set(btn, f);
 }
 
 // ---- one click handler for the whole page ----
@@ -80,6 +84,15 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-player], [data-action]');
   if (!el) return;
   if (el.dataset.player != null) { e.preventDefault(); openPlayer(el.dataset.player); return; }
+  const run = actions[el.dataset.action];
+  if (run) { e.preventDefault(); run(el); }
+});
+
+// Keyboard for non-button [data-action] elements (clickable table rows): Enter / Space run the action.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const el = e.target.closest?.('[data-action]');
+  if (!el || el !== e.target || el.matches('button, a, input, select, textarea')) return;
   const run = actions[el.dataset.action];
   if (run) { e.preventDefault(); run(el); }
 });

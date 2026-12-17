@@ -4,7 +4,7 @@ import { $, store, mapById, edColor, TMTAS, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
 import { playerLink, tags, videoGrid, copyButton, pageButtons, icon } from '../html.js';
 
-/** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 30-minute data refresh).
+/** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 10-minute data refresh).
  *  Cached for 5 minutes, so reopening a map doesn't ask again. */
 const liveCache = new Map();
 async function liveRuns(m) {
@@ -56,10 +56,10 @@ async function refreshLive(m, id) {
 
 function runsTable(m) {
   if (!m.runs.length) return `<p class="muted">No TAS on TMTAS Exchange yet. Be the first: <a href="${TMTAS}/upload" target="_blank" rel="noopener">upload a replay</a>.</p>`;
-  const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted">${esc(r.cat)}</td>
-      <td style="text-align:right;white-space:nowrap">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn" data-action="inputs" data-id="${r.id}">${icon('keyboard')} Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay" aria-label="Download replay">${icon('download')}</a></td></tr>
+  const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted hide-sm">${esc(r.cat)}</td>
+      <td class="run-acts">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn" data-action="inputs" data-id="${r.id}" aria-label="Inputs">${icon('keyboard')} <span class="lbl">Inputs</span></button> <a class="btn" href="${esc(r.replay)}" title="Download replay" aria-label="Download replay">${icon('download')}</a></td></tr>
       <tr class="inrow" id="in-${r.id}" hidden><td colspan="5"></td></tr>`).join('');
-  return `<div class="tw"><table><tr><th>#</th><th>Runner</th><th>Time</th><th>Category</th><th></th></tr>${rows}</table></div>`;
+  return `<div class="tw"><table><tr><th>#</th><th>Runner</th><th>Time</th><th class="hide-sm">Category</th><th><span class="sr-only">Actions</span></th></tr>${rows}</table></div>`;
 }
 
 function downloadButtons(m) {
@@ -114,7 +114,7 @@ export async function toggleInputs(id) {
   if (txt) inputsCache[id] = txt;
   if (row.hidden) return; // closed while loading
   if (!txt) {
-    cell.innerHTML = `<div class="note">Inputs for this run haven't been extracted yet (new uploads are processed every 30 min). Meanwhile you can use the <a href="${TMTAS}/tools?module=input-extractor" target="_blank" rel="noopener">TMTAS Input Extractor</a> on the replay.</div>`;
+    cell.innerHTML = `<div class="note">Inputs for this run haven't been extracted yet (new uploads are processed every 10 min). Meanwhile you can use the <a href="${TMTAS}/tools?module=input-extractor" target="_blank" rel="noopener">TMTAS Input Extractor</a> on the replay.</div>`;
     return;
   }
   const lines = txt.split('\n').filter(Boolean).length;
