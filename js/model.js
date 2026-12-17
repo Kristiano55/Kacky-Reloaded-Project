@@ -91,8 +91,6 @@ export const credit = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 const sumShares = (xs) => xs.reduce((s, x) => s + x.share, 0);
 
-/** Everything a player has done: all their runs (with rank on the map), best TASes and human WRs.
- * Collab runs count for each runner by their share (`credit`, `saved` and per-edition `n`). */
 /** The known spelling of a runner / WR holder name, matched case-insensitively; null if nobody has it. */
 export function canonicalName(maps, name) {
   const want = String(name ?? '').trim().toLowerCase();
@@ -104,6 +102,8 @@ export function canonicalName(maps, name) {
   return null;
 }
 
+/** Everything a player has done: all their runs (with rank on the map), best TASes and human WRs.
+ * Collab runs count for each runner by their share (`credit`, `saved` and per-edition `n`). */
 export function playerSummary(maps, name) {
   const runs = [];
   maps.forEach((m) => m.runs.forEach((r, i) => { if (runnersOf(r.by).includes(name)) runs.push({ m, r, rank: i + 1, share: shareOf(r.by) }); }));

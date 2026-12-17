@@ -3,7 +3,7 @@ import { esc, fmt, fmtGap, score, slug } from '../format.js';
 import { playerSummary, runnersOf, credit, canonicalName } from '../model.js';
 import { $, store, edColor, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
-import { tags, videoGrid, copyButton, pageButtons, meter, icon } from '../html.js';
+import { tags, mapLabel, videoGrid, copyButton, pageButtons, meter, icon } from '../html.js';
 
 const plural = (n, word, many = word + 's') => `${n} ${n === 1 ? word : many}`;
 
@@ -23,7 +23,7 @@ export function showPlayerPage(asked) {
 
   const runRow = (x) => {
     const g = x.m.wr ? x.r.t - x.m.wr.t : null;
-    return `<tr class="click" tabindex="0" role="link" data-action="map" data-id="${x.m.id}"><td><b style="color:${edColor(x.m.ed)}">KR${x.m.ed}</b> #${x.m.id}</td>
+    return `<tr class="click" data-action="map" data-id="${x.m.id}"><td>${mapLabel(x.m)}</td>
       <td class="mono">${fmt(x.r.t)}</td><td class="mono">${x.rank === 1 ? '<span class="tag r-great">#1</span>' : '#' + x.rank}</td>
       <td class="mono ${g < 0 ? 'neg' : 'pos'}">${g == null ? '—' : fmtGap(g)}</td><td>${tags(x.m, 'margin:0')}</td></tr>`;
   };

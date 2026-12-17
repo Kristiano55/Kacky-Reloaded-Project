@@ -88,15 +88,6 @@ document.addEventListener('click', (e) => {
   if (run) { e.preventDefault(); run(el); }
 });
 
-// Keyboard for non-button [data-action] elements (clickable table rows): Enter / Space run the action.
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' && e.key !== ' ') return;
-  const el = e.target.closest?.('[data-action]');
-  if (!el || el !== e.target || el.matches('button, a, input, select, textarea')) return;
-  const run = actions[el.dataset.action];
-  if (run) { e.preventDefault(); run(el); }
-});
-
 function wireControls() {
   $('#eds').addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (b) update({ ed: +b.dataset.ed }); });
   $('#views').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) update({ view: b.dataset.view }, { scroll: true }); });
