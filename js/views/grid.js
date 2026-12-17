@@ -10,11 +10,10 @@ const thumbUrl = (m) => (m.ts ? `thumbs/${m.id}.webp` : m.thumb);
 function card(m) {
   const badge = m.gap < 0 ? '<span class="badge beat">TAS &lt; WR</span>' : m.best ? '<span class="badge tas">TAS</span>' : '<span class="badge">No TAS</span>';
   const delta = m.gap == null ? (m.best ? 'no WR data' : 'Waiting for a TAS') : fmtGap(m.gap) + ' vs WR';
-  // The accessible name starts with the visible text ("KR1 #13") so voice-control users can say what they see.
-  const label = `KR${m.ed} #${m.id}, by ${m.author || 'unknown'}, WR ${fmt(m.wr?.t)}, ${m.best ? `TAS ${fmt(m.best.t)}` : 'No TAS'}${m.gap != null ? `, ${fmtGap(m.gap)} vs WR` : ''}`;
+  // No aria-label: the visible text is the accessible name, so voice-control users can say what they see.
   // <button> may only hold phrasing content, so the card is built from <span>s (styled as blocks in style.css).
   const tagHtml = tags(m).replace(/^<div/, '<span').replace(/<\/div>$/, '</span>');
-  return `<button class="card" aria-label="${esc(label)}" data-action="map" data-id="${m.id}" style="--c:${edColor(m.ed)}">
+  return `<button class="card" data-action="map" data-id="${m.id}" style="--c:${edColor(m.ed)}">
     <span class="thumb" ${thumbUrl(m) ? `data-bg="${esc(thumbUrl(m))}"` : ''}><span class="num"><small>KR${m.ed}</small> #${m.id}</span>${badge}</span>
     <span class="cb"><span class="au">by ${esc(m.author || 'unknown')}</span>
       <span class="rows">

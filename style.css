@@ -295,6 +295,9 @@ tr.click:focus-visible { outline: 2px solid var(--acc2, #6cf); outline-offset: -
 .vmedia.novid .vlink .ico:first-child{color:var(--acc)}
 .vmedia.novid .vlink:hover{border-color:var(--acc);color:var(--acc)}
 .vmedia.novid .vlink:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* in a multi-column grid keep the 16:9 tile so rows line up; the link sits centred on a quiet panel */
+.vgrid:not(.one) .vmedia.novid{aspect-ratio:16/9;display:grid;place-items:center;padding:12px;background:linear-gradient(135deg,#11141d,#07080c)}
+.vgrid:not(.one) .vmedia.novid .vlink{max-width:100%}
 @media (prefers-reduced-motion:reduce){.vf-thumb,.vf-btn{transition:none}.vfacade:hover .vf-btn,.vfacade:hover .vf-thumb{transform:none}}
 /* --- wt-c --- */
 /* Map cards are <button>s, so their parts are <span>s; restore block layout. */

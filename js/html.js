@@ -55,7 +55,7 @@ export function videoPlayer(url, title, { fallback } = {}) {
   const face = e.thumb
     ? `<img class="vf-thumb" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async">`
     : `<span class="vf-site">${esc(siteLabel(e.src))}</span>`;
-  return `<button type="button" class="vfacade${e.thumb ? '' : ' nothumb'}" data-play data-src="${esc(autoplaySrc(e.src))}" data-title="${esc(title)}" aria-label="${esc('Play video: ' + title)}">${face}<span class="vf-btn">${icon('play')}</span></button>`;
+  return `<button type="button" class="vfacade${e.thumb ? '' : ' nothumb'}" data-play data-src="${esc(autoplaySrc(e.src))}" data-title="${esc(title)}" aria-label="${esc(`Play ${e.thumb ? 'video' : siteLabel(e.src)}: ${title}`)}">${face}<span class="vf-btn">${icon('play')}</span></button>`;
 }
 
 // Click-to-play: swap the facade for the real player. Registered once here so it needs nothing from main.js.
