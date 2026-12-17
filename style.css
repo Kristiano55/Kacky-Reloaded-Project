@@ -8,6 +8,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
 :root{
+  color-scheme:dark; /* dark scrollbars and form controls, incl. the map page dialog */
   --bg:#07080c; --bg2:#0d0f16; --card:#11141d; --line:#1e2331; --line2:#2a3144;
   --tx:#e9ecf4; --mut:#8a93a8; --dim:#7a849a;
   --acc:#c6ff3d; --acc2:#35e0ff; --red:#ff4d6d; --gold:#ffc83d;
@@ -15,7 +16,8 @@
   --mono:'JetBrains Mono',ui-monospace,monospace; --disp:'Chakra Petch',sans-serif;
 }
 *{box-sizing:border-box}
-html{background:var(--bg)}
+html{background:var(--bg);scrollbar-color:var(--line2) var(--bg)}
+dialog,.m-in{scrollbar-color:var(--line2) var(--bg2)}
 body{margin:0;color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif;
   background:var(--bg);min-height:100vh}
 a{color:var(--acc2);text-decoration:none} a:hover{text-decoration:underline}
