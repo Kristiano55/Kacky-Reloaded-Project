@@ -48,3 +48,26 @@ export function videoKey(url) {
     return u.href;
   } catch { return String(url); }
 }
+
+/** Short label for an embed's site, shown on the click-to-play facade when there's no thumbnail. */
+export function siteLabel(src) {
+  let h; try { h = new URL(src).hostname; } catch { return 'Video'; }
+  if (/youtube/.test(h)) return 'YouTube';
+  if (/twitch\.tv$/.test(h)) return 'Twitch clip';
+  if (h === 'medal.tv') return 'Medal clip';
+  if (h === 'streamable.com') return 'Streamable';
+  return 'Video';
+}
+
+/** The same embed src, set to start playing on load (used once the viewer clicked play). */
+export function autoplaySrc(src) {
+  let u; try { u = new URL(src); } catch { return src; }
+  if (/twitch\.tv$/.test(u.hostname)) u.searchParams.set('autoplay', 'true');
+  else if (u.hostname === 'medal.tv' || /youtube/.test(u.hostname) || u.hostname === 'streamable.com') u.searchParams.set('autoplay', '1');
+  return u.href;
+}
+
+/** Hostname without www., for "Watch on …" links. */
+export function hostLabel(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+}

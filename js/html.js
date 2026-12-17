@@ -2,7 +2,7 @@
 // Interactivity uses data attributes handled in main.js (data-action / data-player) — never inline JS,
 // because names and links come from outside sources.
 import { esc } from './format.js';
-import { embed } from './embed.js';
+import { embed, siteLabel, autoplaySrc, hostLabel } from './embed.js';
 import { edColor, mapById } from './store.js';
 
 // Line icons (Lucide paths, ISC licence). One size and stroke everywhere; colour follows the text.
@@ -45,11 +45,33 @@ export function tags(m, style = '') {
 }
 
 /** Embedded player for a video link, or a plain link when the site can't be embedded. */
-export function videoPlayer(url, title, { lazy = true, fallback = `${icon('play')} Open video` } = {}) {
+export function videoPlayer(url, title, { fallback } = {}) {
   const e = embed(url, location.hostname || 'localhost');
-  if (!e) return `<a class="vlink" href="${esc(url)}" target="_blank" rel="noopener">${fallback}</a>`;
-  if (e.kind === 'video') return `<video src="${esc(e.src)}" controls preload="metadata" title="${esc(title)}"></video>`;
-  return `<iframe src="${esc(e.src)}" title="${esc(title)}" ${lazy ? 'loading="lazy"' : ''} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  if (!e) {
+    const host = hostLabel(url);
+    return `<a class="vlink" href="${esc(url)}" target="_blank" rel="noopener">${icon('play')}<span>${fallback || `Watch on ${esc(host || 'source')}`}</span>${icon('ext')}</a>`;
+  }
+  if (e.kind === 'video') return `<video src="${esc(e.src)}" controls preload="none" title="${esc(title)}"></video>`;
+  const face = e.thumb
+    ? `<img class="vf-thumb" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async">`
+    : `<span class="vf-site">${esc(siteLabel(e.src))}</span>`;
+  return `<button type="button" class="vfacade${e.thumb ? '' : ' nothumb'}" data-play data-src="${esc(autoplaySrc(e.src))}" data-title="${esc(title)}" aria-label="${esc('Play video: ' + title)}">${face}<span class="vf-btn">${icon('play')}</span></button>`;
+}
+
+// Click-to-play: swap the facade for the real player. Registered once here so it needs nothing from main.js.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest?.('button[data-play]');
+    if (!b) return;
+    ev.preventDefault();
+    const f = document.createElement('iframe');
+    f.src = b.dataset.src;
+    f.title = b.dataset.title || 'Video';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    b.replaceWith(f);
+    f.focus();
+  });
 }
 
 /** A grid of video cards: current runs first, videos of older (beaten) runs folded away behind a toggle. */
@@ -60,12 +82,15 @@ export function videoGrid(list, cls = 'vgrid') {
     + (old.length ? `<details class="older"><summary>${old.length} older run${old.length > 1 ? 's' : ''}</summary>${grid(old)}</details>` : '');
 }
 
+/** 16:9 media box, or a slim row for links that can't be embedded. */
+export const vbox = (inner, url) => `<div class="vmedia${embed(url) ? '' : ' novid'}">${inner}</div>`;
+
 /** Video card used on map pages, profiles and the Videos view. */
 export function videoCard(v) {
   const m = v.map ? mapById(v.map) : null;
   const name = v.title || (m ? `KR${m.ed} #${m.id}` : 'Video');
   const older = v.outdated ? ` <span class="tag r-meh" title="A faster TAS has been uploaded since this video">Older run${v.forTas ? ' · ' + v.forTas.toFixed(3) : ''}</span>` : '';
-  return `<div class="vcard"><div class="vmedia">${videoPlayer(v.url, name)}</div><div class="vmeta">
+  return `<div class="vcard">${vbox(videoPlayer(v.url, name), v.url)}<div class="vmeta">
     <div><b>${esc(name)}</b>${older}</div>
     <div class="muted">${m ? mapLabel(m) : 'Compilation'}${v.runner ? ' · ' + playerLink(v.runner) : ''} · <a href="${esc(v.url)}" target="_blank" rel="noopener">source ${icon('ext')}</a></div></div></div>`;
 }

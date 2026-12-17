@@ -2,7 +2,7 @@
 import { esc, fmt, fmtGap, ago } from '../format.js';
 import { latestRuns } from '../model.js';
 import { $, store, state, edColor } from '../store.js';
-import { playerLink, mapLabel, videoPlayer, icon } from '../html.js';
+import { playerLink, mapLabel, videoPlayer, vbox, icon } from '../html.js';
 
 let selected = null;
 export function selectLatest(id) { selected = id; renderLatest(); }
@@ -15,7 +15,7 @@ export function renderLatest() {
   const gap = (x) => (x.m.wr ? x.r.t - x.m.wr.t : null);
 
   const player = sel.clip
-    ? videoPlayer(sel.clip.url, `Clip: KR${sel.m.ed} #${sel.m.id} by ${sel.r.by}`, { lazy: false, fallback: `${icon('play')} Watch clip` })
+    ? videoPlayer(sel.clip.url, `Clip: KR${sel.m.ed} #${sel.m.id} by ${sel.r.by}`)
     : `<div class="noclip"><div class="big">${fmt(sel.r.t)}</div><div class="muted">No clip for this run yet. Attach one to the run on TMTAS Exchange or add it in the sheet's Videos tab.</div>
         <div class="links" style="justify-content:center;margin-top:10px"><button class="btn pri" data-action="map" data-id="${sel.m.id}">Open map · Inputs</button><a class="btn" href="${esc(sel.r.replay)}">${icon('download')} Replay</a></div></div>`;
 
@@ -35,7 +35,7 @@ export function renderLatest() {
     <div class="lt">
       <div class="lt-list">${L.map(item).join('')}</div>
       <div class="lt-player">
-        <div class="vmedia">${player}</div>
+        ${sel.clip ? vbox(player, sel.clip.url) : `<div class="vmedia">${player}</div>`}
         <div class="vmeta"><div>${mapLabel(sel.m)} · ${playerLink(sel.r.by)} · <span class="mono">${fmt(sel.r.t)}</span>${sel.clip?.title ? ' · ' + esc(sel.clip.title) : ''}</div>
           <div class="muted"><a href="#map-${sel.m.id}" data-action="map" data-id="${sel.m.id}">Open map</a>${sel.clip ? ` · <a href="${esc(sel.clip.url)}" target="_blank" rel="noopener">source ${icon('ext')}</a>` : ''}</div></div>
       </div>

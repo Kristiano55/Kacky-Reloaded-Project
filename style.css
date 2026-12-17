@@ -275,3 +275,24 @@ tr.click:focus-visible { outline: 2px solid var(--acc2, #6cf); outline-offset: -
   .run-acts .btn { padding-left: 8px; padding-right: 8px; }
   .run-acts .lbl { display: none; }
 }
+/* --- wt-b --- */
+.vfacade{position:relative;width:100%;height:100%;padding:0;border:0;margin:0;cursor:pointer;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 45%,var(--bg2),#05060a 70%);color:var(--tx);overflow:hidden}
+.vfacade.nothumb{background:linear-gradient(135deg,var(--bg2),#05060a)}
+.vf-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85;transition:opacity .2s,transform .3s}
+.vf-site{position:absolute;left:14px;bottom:12px;font:600 13px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.vf-btn{position:relative;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(7,8,12,.72);border:2px solid var(--acc);color:var(--acc);transition:transform .2s,background .2s}
+.vf-btn .ico{width:26px;height:26px;fill:currentColor;margin-left:3px}
+.vfacade:hover .vf-btn{background:var(--acc);color:#07080c;transform:scale(1.06)}
+.vfacade:hover .vf-thumb{opacity:1;transform:scale(1.02)}
+.vfacade:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.vmedia.novid{aspect-ratio:auto;background:none;display:block;padding:12px 12px 0}
+.vcard .vmedia.novid + .vmeta{padding-top:8px}
+.vmedia.novid .vlink{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line2);border-radius:10px;
+  background:var(--bg2);color:var(--tx);text-decoration:none}
+.vmedia.novid .vlink span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vmedia.novid .vlink .ico:first-child{color:var(--acc)}
+.vmedia.novid .vlink:hover{border-color:var(--acc);color:var(--acc)}
+.vmedia.novid .vlink:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.vf-thumb,.vf-btn{transition:none}.vfacade:hover .vf-btn,.vfacade:hover .vf-thumb{transform:none}}
