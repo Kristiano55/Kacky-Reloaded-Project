@@ -265,3 +265,10 @@ button.pg{font:inherit;color:inherit;text-align:left;width:100%}
 .mm-ed>span{text-align:right;font-size:12px}
 .mm-links{margin:0;padding-left:18px;display:grid;gap:8px}
 .mm-cats{flex-wrap:wrap;margin-bottom:10px;width:fit-content;max-width:100%}
+/* --- wt-c --- */
+/* Map cards are <button>s, so their parts are <span>s; restore block layout. */
+.card>.thumb,.card .cb,.card .au,.card .delta,.card .rows{display:block}
+.card .rows{display:grid}
+.card .r,.card .tags{display:flex}
+.card .num{display:block}
+.card .num small{margin-right:0}
