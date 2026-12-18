@@ -1,0 +1,43 @@
+name: Lighthouse
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'   # Mondays
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - id: lh
+        uses: treosh/lighthouse-ci-action@v12   # mobile preset by default
+        with:
+          urls: https://kristiano55.github.io/Kacky-Reloaded-Project/
+          runs: 3
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+      # Scores to the run summary; low scores warn, never fail.
+      - name: Scores
+        env:
+          MANIFEST: ${{ steps.lh.outputs.manifest }}
+          LINKS: ${{ steps.lh.outputs.links }}
+        run: |
+          node -e '
+          const m = JSON.parse(process.env.MANIFEST || "[]");
+          const run = m.find((r) => r.isRepresentativeRun) || m[0];
+          const s = run?.summary || {};
+          const keys = ["performance", "accessibility", "best-practices", "seo"];
+          const out = ["| Category | Score |", "|---|---|"];
+          for (const k of keys) {
+            const v = s[k];
+            out.push(`| ${k} | ${v == null ? "n/a" : Math.round(v * 100)} |`);
+            if (v != null && v < 0.9) console.log(`::warning::Lighthouse ${k} ${Math.round(v * 100)} (< 90)`);
+          }
+          const links = Object.values(JSON.parse(process.env.LINKS || "{}"));
+          if (links.length) out.push("", `Report: ${links[0]}`);
+          require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join("\n") + "\n");
+          '

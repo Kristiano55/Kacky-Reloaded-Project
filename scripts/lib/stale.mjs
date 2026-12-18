@@ -34,17 +34,33 @@ export const decide = ({ stale, openIssue }) => (stale ? (openIssue ? 'none' : '
 
 const actions = (repo) => `https://github.com/${repo}/actions/workflows/update.yml`;
 
+const WORKER_README = 'https://github.com/Kristiano55/Kacky-Reloaded-Project/blob/main/worker/README.md';
+
+/** Newest failed update.yml run's page, or null. */
+export const latestFailedRun = (runs) => refreshCandidates(runs).find((r) => r.conclusion === 'failure')?.html_url || null;
+
+/** Likely causes, most likely first, with where to look. */
+export const likelyCauses = ({ failedRun } = {}) => [
+  `The 10-min trigger stopped: the Cloudflare Worker \`kacky-cron\` token (GH_TOKEN) expired or the Worker isn't deployed. See ${WORKER_README}`,
+  'The Google Sheet watchdog token expired: open the sheet, Kacky > Status (renew with Kacky > Set GitHub token).',
+  `TMTAS Exchange or Trackmania.io is down${failedRun ? `: latest failed run ${failedRun}` : ' (check the latest failed update run)'}.`,
+];
+
+const causeLines = (o) => ['Likely causes:', ...likelyCauses(o).map((c, i) => `${i + 1}. ${c}`)];
+
 /** Discord webhook body: plain text, no pings. */
-export const alertBody = (reasons, { repo }) => ({
-  content: ['**Kacky Reloaded: site data is stale**', ...reasons.map((r) => `- ${r}`), `<${actions(repo)}>`].join('\n').slice(0, 1900),
+export const alertBody = (reasons, { repo, failedRun }) => ({
+  content: ['**Kacky Reloaded: site data is stale**', ...reasons.map((r) => `- ${r}`), `<${actions(repo)}>`,
+    ...causeLines({ failedRun }).map((l) => l.replace(/(https:\/\/\S+?)([.:]?)(?=\s|$)/g, '<$1>$2'))].join('\n').slice(0, 1900),
   allowed_mentions: { parse: [] },
 });
 
 export const issueTitle = () => 'Site data is stale';
 
-export const issueBody = (reasons, { repo }) => [
+export const issueBody = (reasons, { repo, failedRun }) => [
   'The stale-data check found:', '', ...reasons.map((r) => `- ${r}`), '',
   `Update runs: ${actions(repo)}`, '',
+  ...causeLines({ failedRun }), '',
   'This issue closes itself once data is updating again.',
 ].join('\n');
 

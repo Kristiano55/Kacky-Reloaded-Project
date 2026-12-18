@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { refreshCandidates, dataJobDone, staleness, decide, alertBody, issueBody, LABEL } from '../scripts/lib/stale.mjs';
+import { likelyCauses, latestFailedRun, refreshCandidates, dataJobDone, staleness, decide, alertBody, issueBody, LABEL } from '../scripts/lib/stale.mjs';
 import { run } from '../scripts/stale_check.mjs';
 
 const now = Date.parse('2026-12-11T12:00:00Z');
@@ -132,4 +132,22 @@ test('run: with SHEET_WEBHOOK the alert and the recovery are also logged on the 
   assert.equal(b.sheets[0].body.kind, 'Recovered');
   const c = await check(fakeGh({ runs: [okRun(1, 8)], jobs: { 1: dataJob(8) } }));
   assert.equal(c.sheets.length, 0);
+});
+
+test('likelyCauses: Worker, sheet watchdog, upstream (with failed run link); in issue and Discord bodies', () => {
+  const c = likelyCauses({ failedRun: 'https://x/run/9' });
+  assert.equal(c.length, 3);
+  assert.match(c[0], /kacky-cron[\s\S]*worker\/README\.md/);
+  assert.match(c[1], /Kacky > Status/);
+  assert.match(c[2], /TMTAS[\s\S]*https:\/\/x\/run\/9/);
+  assert.doesNotMatch(likelyCauses()[2], /undefined/);
+  const runs = [
+    { id: 1, status: 'completed', conclusion: 'failure', event: 'schedule', updated_at: hAgo(3), html_url: 'old' },
+    { id: 2, status: 'completed', conclusion: 'failure', event: 'schedule', updated_at: hAgo(1), html_url: 'new' },
+    { id: 3, status: 'completed', conclusion: 'success', event: 'schedule', updated_at: hAgo(0.5), html_url: 'ok' },
+  ];
+  assert.equal(latestFailedRun(runs), 'new');
+  assert.equal(latestFailedRun([]), null);
+  assert.match(issueBody(['x'], { repo, failedRun: 'https://x/run/9' }), /Likely causes:\n1\. [\s\S]*3\. TMTAS[\s\S]*run\/9/);
+  assert.match(alertBody(['x'], { repo }).content, /<https:\/\/github\.com\/Kristiano55\/Kacky-Reloaded-Project\/blob\/main\/worker\/README\.md>/);
 });

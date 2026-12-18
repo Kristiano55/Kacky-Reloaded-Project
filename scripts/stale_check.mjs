@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { postWebhook } from './lib/discord.mjs';
 import { postSheet, alertEvent } from './lib/sheet.mjs';
-import { LABEL, refreshCandidates, dataJobDone, staleness, decide, alertBody, issueTitle, issueBody, recoveredComment } from './lib/stale.mjs';
+import { LABEL, refreshCandidates, latestFailedRun, dataJobDone, staleness, decide, alertBody, issueTitle, issueBody, recoveredComment } from './lib/stale.mjs';
 
 export async function run({ env = process.env, fetch: f = globalThis.fetch, now = Date.now(), dataFile = 'data/updated.json', post = postWebhook, sheet = postSheet } = {}) {
   const repo = env.GITHUB_REPOSITORY;
@@ -22,9 +22,10 @@ export async function run({ env = process.env, fetch: f = globalThis.fetch, now 
     return res.status === 204 ? null : res.json();
   };
 
-  let lastRefresh = null, openIssue;
+  let lastRefresh = null, openIssue, failedRun = null;
   try {
     const { workflow_runs: runs } = await gh('/actions/workflows/update.yml/runs?per_page=50');
+    failedRun = latestFailedRun(runs);
     // a finished run whose TAS job was skipped/failed did no refresh, so check that job (newest 10 at most)
     for (const r of refreshCandidates(runs).slice(0, 10)) {
       lastRefresh = dataJobDone((await gh(`/actions/runs/${r.id}/jobs`)).jobs);
@@ -45,10 +46,10 @@ export async function run({ env = process.env, fetch: f = globalThis.fetch, now 
     if (action === 'open') {
       // the label must exist or GitHub drops it, and the next run would alert again
       await gh('/labels', 'POST', { name: LABEL, color: 'd93f0b', description: 'Opened and closed by the stale-data check' }).catch((e) => { if (e.status !== 422) throw e; });
-      const issue = await gh('/issues', 'POST', { title: issueTitle(), body: issueBody(reasons, { repo }), labels: [LABEL] });
+      const issue = await gh('/issues', 'POST', { title: issueTitle(), body: issueBody(reasons, { repo, failedRun }), labels: [LABEL] });
       console.log(`stale: opened issue #${issue.number}`);
       const hook = env.DISCORD_ALERT_WEBHOOK || env.DISCORD_TAS_WEBHOOK;
-      if (hook) await post(hook, alertBody(reasons, { repo }));
+      if (hook) await post(hook, alertBody(reasons, { repo, failedRun }));
       else console.log('stale: no Discord webhook set, not posting');
       if (env.SHEET_WEBHOOK) await sheet(env.SHEET_WEBHOOK, alertEvent('Stale data', reasons, issue.html_url));
     } else if (action === 'close') {

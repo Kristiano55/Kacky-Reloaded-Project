@@ -15,6 +15,16 @@
  *     a KR tab's Cut/Rating/Video columns or the Compilations tab, the sheet starts the site's update job,
  *     so new tags and clips go live in ~5 min instead of waiting for GitHub's (unreliable) schedule.
  *
+ *   - Watchdog (needs the token above): GitHub's own cron fires only every few hours, and the Cloudflare
+ *     Worker that starts update.yml every 10 min may be down. Every 10 min poll() checks update.yml's runs and,
+ *     if no scheduled/fetching run started in the last 15 min, starts one (fetch on). Hourly it starts
+ *     stale.yml; daily it re-enables both workflows (GitHub disables cron after 60 idle days). When the token
+ *     expires within 14 days or is rejected, it logs a 'Token expiring' / 'Token rejected' row on the Alerts
+ *     tab and emails you once a day. Kacky > Status shows the last check, last start and token expiry.
+ *
+ * After pasting a new version of this file: run Kacky > Install auto-refresh again (it replaces the old
+ * triggers, never duplicates them) and, if you use the web app, Deploy > Manage deployments > New version.
+ *
  * Events (JSON POST):
  *   { type: 'runs',    at, rows: [[map#, edition, runner, time, rank, gap, category, video, link], ...] }
  *   { type: 'alert',   at, kind: 'Stale data' | 'Recovered', details, link }
@@ -30,6 +40,16 @@ var DIRTY_KEY = 'editedAt';     // ms of the last edit the site hasn't picked up
 var SENT_KEY = 'dispatchedAt';  // ms of the last update job we started
 var QUIET_MS = 60 * 1000;       // wait this long after the last edit, so a burst of edits is one job
 var MIN_GAP_MS = 3 * 60 * 1000; // never start jobs closer together than this
+var WATCH_KEY = 'watchdogAt';   // ms of the last watchdog check
+var KICK_KEY = 'watchdogKickAt'; // ms of the last update job the watchdog started
+var STALE_KEY = 'staleAt';       // ms of the last stale.yml start
+var ENABLE_KEY = 'enabledAt';    // ms of the last workflow re-enable
+var WARNED_KEY = 'tokenWarnedAt';// ms of the last token warning
+var EXPIRY_KEY = 'tokenExpiry';  // token expiry as GitHub reported it
+var WATCH_MS = 10 * 60 * 1000;
+var IDLE_MS = 15 * 60 * 1000;    // no fetching run started for this long -> start one
+var HOUR_MS = 60 * 60 * 1000;
+var DAY_MS = 24 * HOUR_MS;
 var HEAD = ['Detected', 'Type', 'Map #', 'Edition', 'Runner', 'Time', 'Rank', 'Gap vs WR', 'Category', 'Video', 'Details / link'];
 
 function doPost(e) {
@@ -107,9 +127,14 @@ function refresh_(ss, version) {
   return true;
 }
 
-// Time trigger (see setup): re-import the feeds when the site's data/version.json has a new "v".
-// Any failure (site down, bad JSON) just waits for the next run.
+// Time trigger (see setup): re-import the feeds when the site's data/version.json has a new "v",
+// then run the watchdog. Each part fails on its own; a failure just waits for the next run.
 function poll() {
+  try { pollVersion_(); } catch (err) { console.warn('poll version: ' + err); }
+  try { watchdog_(); } catch (err) { console.warn('watchdog: ' + err); }
+}
+
+function pollVersion_() {
   var v;
   try {
     var res = UrlFetchApp.fetch(SITE + '/data/version.json?t=' + Date.now(), { muteHttpExceptions: true, followRedirects: true });
@@ -129,6 +154,80 @@ function poll() {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Backup trigger for the site's update job (see the header). At most once per WATCH_MS.
+function watchdog_() {
+  var props = PropertiesService.getScriptProperties();
+  var token = props.getProperty(TOKEN_KEY);
+  if (!token) return;
+  var now = Date.now();
+  if (now - Number(props.getProperty(WATCH_KEY) || 0) < WATCH_MS) return;
+  props.setProperty(WATCH_KEY, String(now));
+
+  var res = gh_('get', '/actions/workflows/update.yml/runs?per_page=10');
+  var code = res.getResponseCode();
+  checkToken_(res, now);
+  if (code !== 200) { console.warn('watchdog: runs HTTP ' + code); return; }
+  var runs = JSON.parse(res.getContentText()).workflow_runs || [];
+  var newest = 0;
+  for (var i = 0; i < runs.length; i++) {
+    var r = runs[i];
+    if (r.event === 'push' || /sheet only/i.test(r.display_title || '')) continue;
+    newest = Math.max(newest, Date.parse(r.created_at) || 0);
+  }
+  if (now - newest > IDLE_MS && dispatch_('update.yml', { fetch: true })) props.setProperty(KICK_KEY, String(now));
+
+  if (now - Number(props.getProperty(STALE_KEY) || 0) >= HOUR_MS) {
+    if (dispatch_('stale.yml')) props.setProperty(STALE_KEY, String(now));
+  }
+  if (now - Number(props.getProperty(ENABLE_KEY) || 0) >= DAY_MS) {
+    props.setProperty(ENABLE_KEY, String(now));
+    ['update.yml', 'stale.yml'].forEach(function (w) {
+      try { gh_('put', '/actions/workflows/' + w + '/enable'); } catch (err) { /* ignore */ }
+    });
+  }
+}
+
+// Authenticated GitHub API call; never throws on HTTP errors.
+function gh_(method, path, payload) {
+  var opts = {
+    method: method,
+    headers: { Authorization: 'Bearer ' + PropertiesService.getScriptProperties().getProperty(TOKEN_KEY), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    muteHttpExceptions: true
+  };
+  if (payload) { opts.contentType = 'application/json'; opts.payload = JSON.stringify(payload); }
+  return UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + path, opts);
+}
+
+// Records the token's expiry and warns (Alerts tab + email, once a day) when it's close or rejected.
+function checkToken_(res, now) {
+  var props = PropertiesService.getScriptProperties();
+  var code = res.getResponseCode();
+  var headers = res.getAllHeaders();
+  var exp = '';
+  for (var k in headers) if (k.toLowerCase() === 'github-authentication-token-expiration') exp = String(headers[k]);
+  if (exp) props.setProperty(EXPIRY_KEY, exp);
+  var kind = '', details = '';
+  if (code === 401 || code === 403) {
+    kind = 'Token rejected';
+    details = 'GitHub answered HTTP ' + code + ' to the sheet watchdog, so it can no longer start site updates.';
+  } else if (exp) {
+    var t = Date.parse(exp.replace(' UTC', 'Z').replace(' ', 'T').replace(/ ?([+-]\d\d)(\d\d)$/, '$1:$2'));
+    if (isNaN(t)) t = Date.parse(exp);
+    if (!isNaN(t) && t - now < 14 * DAY_MS) {
+      kind = 'Token expiring';
+      details = 'The sheet\'s GitHub token expires ' + exp + '.';
+    }
+  }
+  if (!kind || now - Number(props.getProperty(WARNED_KEY) || 0) < DAY_MS) return;
+  props.setProperty(WARNED_KEY, String(now));
+  var fix = 'Create a new fine-grained token for ' + REPO + ' with "Actions: Read and write" and paste it via Kacky > Set GitHub token in the sheet.';
+  try { log_(SpreadsheetApp.getActiveSpreadsheet(), [[new Date(now), kind, '', '', '', '', '', '', '', '', details + ' ' + fix]]); } catch (err) { console.warn('alert log: ' + err); }
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Kacky Reloaded tracker: ' + kind,
+      details + '\n\n' + fix + '\n\nUntil then the sheet cannot start site updates when the 10-minute trigger stops.');
+  } catch (err) { console.warn('mail: ' + err); }
 }
 
 // Installable on-edit trigger: remember that the site's tags/videos changed. Only the typed columns count
@@ -156,7 +255,7 @@ function flush() {
   if (!lock.tryLock(20000)) return;
   try {
     if (props.getProperty(DIRTY_KEY) !== String(edited)) return; // edited again meanwhile: next minute
-    if (dispatch_()) {
+    if (dispatch_('update.yml', { fetch: false })) {
       props.setProperty(SENT_KEY, String(now));
       props.deleteProperty(DIRTY_KEY);
     }
@@ -165,20 +264,16 @@ function flush() {
   }
 }
 
-// Starts update.yml on main without the TMTAS fetch: it reads this sheet, commits tags/videos and deploys.
-function dispatch_() {
+// Starts a workflow on main. update.yml with fetch:false only reads this sheet, commits tags/videos and deploys.
+function dispatch_(workflow, inputs) {
   var token = PropertiesService.getScriptProperties().getProperty(TOKEN_KEY);
   if (!token) return false;
   try {
-    var res = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/update.yml/dispatches', {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      payload: JSON.stringify({ ref: 'main', inputs: { fetch: false } }),
-      muteHttpExceptions: true
-    });
+    var body = { ref: 'main' };
+    if (inputs) body.inputs = inputs;
+    var res = gh_('post', '/actions/workflows/' + workflow + '/dispatches', body);
     var code = res.getResponseCode();
-    if (code !== 204) console.warn('GitHub dispatch failed: HTTP ' + code + ' ' + res.getContentText().slice(0, 200));
+    if (code !== 204) console.warn('GitHub dispatch of ' + workflow + ' failed: HTTP ' + code + ' ' + res.getContentText().slice(0, 200));
     return code === 204;
   } catch (err) {
     console.warn('GitHub dispatch failed: ' + err);
@@ -217,12 +312,24 @@ function setToken() {
 // Menu: start the site update now (same as an edit, without waiting).
 function updateSiteNow() {
   if (!PropertiesService.getScriptProperties().getProperty(TOKEN_KEY)) return toast_('Set a GitHub token first (Kacky > Set GitHub token).');
-  var ok = dispatch_();
+  var ok = dispatch_('update.yml', { fetch: false });
   if (ok) {
     PropertiesService.getScriptProperties().setProperty(SENT_KEY, String(Date.now()));
     PropertiesService.getScriptProperties().deleteProperty(DIRTY_KEY);
   }
   toast_(ok ? 'Site update started: live in about 5 minutes.' : 'Could not start the update. Check the token (Extensions > Apps Script > Executions).');
+}
+
+// Menu: what the watchdog last did.
+function status() {
+  var p = PropertiesService.getScriptProperties();
+  var at = function (k) { var t = Number(p.getProperty(k) || 0); return t ? new Date(t).toLocaleString() : 'never'; };
+  var msg = p.getProperty(TOKEN_KEY)
+    ? 'Last watchdog check: ' + at(WATCH_KEY) + '\nLast update job it started: ' + at(KICK_KEY) +
+      '\nLast sheet edit update: ' + at(SENT_KEY) + '\nLast stale check started: ' + at(STALE_KEY) +
+      '\nToken expires: ' + (p.getProperty(EXPIRY_KEY) || 'unknown (no expiry reported yet)')
+    : 'No GitHub token set: the watchdog is off. Use Kacky > Set GitHub token.';
+  try { SpreadsheetApp.getUi().alert('Kacky status', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (err) { toast_(msg); }
 }
 
 function refreshNow() {
@@ -235,6 +342,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Kacky')
     .addItem('Refresh feeds now', 'refreshNow')
     .addItem('Update site now', 'updateSiteNow')
+    .addItem('Status', 'status')
     .addSeparator()
     .addItem('Install auto-refresh (every 5 min)', 'setup')
     .addItem('Set GitHub token', 'setToken')

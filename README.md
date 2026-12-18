@@ -69,6 +69,24 @@ Pull requests run `npm run check`, `npm run lint` and `npm test` (`.github/workf
 
 Upload the replay to **[tmtas.exchange/upload](https://tmtas.exchange/upload)**. The site picks it up on the next refresh, or straight away when someone opens that map.
 
+## Runs on its own (no paid services)
+
+| What | Where | Free limit |
+|---|---|---|
+| Data job (TAS + WR refresh) and deploy | GitHub Actions (`update.yml`) | unlimited minutes on public repos |
+| Hosting | GitHub Pages | 1 GB site, 100 GB/month |
+| 10-min trigger (GitHub's own cron fires only every few hours) | Cloudflare Worker `kacky-cron` ([`worker/`](worker/README.md)) | 100k requests/day |
+| Backup trigger + sheet sync | Google Sheet watchdog ([`sheet/webhook.gs`](sheet/webhook.gs)): starts `update.yml` if nothing ran for 15 min, `stale.yml` hourly, re-enables both daily | Apps Script quotas (20k fetches/day) |
+| New-TAS and stale-data posts | Discord webhooks | — |
+
+**Two tokens expire and need renewing:** the Worker's `GH_TOKEN` secret and the sheet's token (**Kacky → Set GitHub token**). You're warned by an email + **Alerts** tab row from the sheet 14 days before its token expires (or when it's rejected), and by the stale-data issue / Discord post (with likely causes) when data stops updating.
+
+**1-minute health check:** the Actions tab shows `Update data` runs every ~10 min; the site footer's "Last new record" is recent; the sheet's **Kacky → Status** shows the last watchdog check and token expiry.
+
+Dependabot opens one PR a month bumping the workflow actions: merge it. A weekly **Lighthouse** run (`lighthouse.yml`) writes scores to the run summary and warns below 90.
+
+Site extras: open tabs refresh themselves (checked every 5 min) when new data deploys; the site is installable as an app (web manifest); unknown URLs get a 404 page.
+
 ## Tracker sheet (Google Sheets)
 
 [Kacky Reloaded TAS Tracker](https://docs.google.com/spreadsheets/d/1sZ8D3ALu3Ex7AUxqpjJlUAXCA4NVRdZ8VCrsmqW4lvw/edit) (view-only link; editors are invited by the owner).
@@ -84,6 +102,8 @@ Upload the replay to **[tmtas.exchange/upload](https://tmtas.exchange/upload)**.
 Google caches `IMPORTDATA` for ~1 h. To pick up new runs within 5 min: open the sheet, **Extensions → Apps Script**, paste `sheet/webhook.gs`, save, reload the sheet, then **Kacky → Install auto-refresh (every 5 min)**. It checks the site's `data/version.json` (a hash of the CSV feeds) and re-imports only when the feeds changed. No secret needed. **Kacky → Refresh feeds now** forces it.
 
 Optional webhook: **Deploy → New deployment → Web app** (Execute as: Me, Who has access: Anyone) and add the web app URL as the repo secret `SHEET_WEBHOOK`. Then each deploy refreshes the Maps tab instantly, and alerts are logged on an **Alerts** tab, newest first: new TAS runs (same as the Discord post) and stale-data alerts / recoveries. The tab keeps the newest 1000 rows. Without the secret nothing is sent. Keep the URL private, like the Discord webhook.
+
+With a GitHub token set, `poll()` also runs the watchdog described above. After pasting a new version of the script, run **Kacky → Install auto-refresh** again and, if you use the web app, **Deploy → Manage deployments → New version**.
 
 Score = average of Great 100 · Good 75 · Okay 50 · Meh 25.
 
