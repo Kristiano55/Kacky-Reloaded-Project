@@ -11,12 +11,17 @@ test('newRuns finds new replay ids and posts nothing on first run', () => {
   assert.deepEqual(newRuns({ u1: [r(1, 9000)] }, { u1: [r(2, 8000), r(1, 9000)] }), [{ uid: 'u1', run: r(2, 8000) }]);
 });
 
-test('runEmbed: title, link, colour, rank, gap, video, thumbnail', () => {
+test('runEmbed: title, link, colour, rank, gap, video, large image', () => {
   const e = runEmbed(maps[0], r(2, 8055, { video: 'https://youtu.be/x' }), [r(1, 9000), r(2, 8055)], { t: 8435 });
   assert.equal(e.title, 'KR2 #76');
   assert.equal(e.url, 'https://kristiano55.github.io/Kacky-Reloaded-Project/m/76.html');
   assert.equal(e.color, 0x5bff8a);
-  assert.equal(e.thumbnail.url, 'https://x/t.jpg');
+  assert.equal(e.image.url, 'https://x/t.jpg');
+  assert.equal(e.thumbnail, undefined);
+  assert.equal(e.author.name, 'New best TAS');
+  assert.equal(runEmbed({ id: 5, ed: 1, author: 'a_b' }, r(1, 9000), [r(1, 9000)]).image.url,
+    'https://kristiano55.github.io/Kacky-Reloaded-Project/thumbs/5.webp');
+  assert.equal(runEmbed({ id: 5, ed: 1, author: 'a_b' }, r(1, 9000), [r(1, 9000)]).description, 'Map by a\\_b');
   const f = Object.fromEntries(e.fields.map((x) => [x.name, x.value]));
   assert.equal(f.Time, '8.055');
   assert.equal(f.Rank, '#1 (new best TAS)');
