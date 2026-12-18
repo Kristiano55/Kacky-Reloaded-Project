@@ -176,7 +176,7 @@ function watchdog_() {
     if (r.event === 'push' || /sheet only/i.test(r.display_title || '')) continue;
     newest = Math.max(newest, Date.parse(r.created_at) || 0);
   }
-  if (now - newest > IDLE_MS && dispatch_('update.yml', { fetch: true })) props.setProperty(KICK_KEY, String(now));
+  if (now - newest > IDLE_MS && dispatch_('update.yml', { fetch: 'true' })) props.setProperty(KICK_KEY, String(now));
 
   if (now - Number(props.getProperty(STALE_KEY) || 0) >= HOUR_MS) {
     if (dispatch_('stale.yml')) props.setProperty(STALE_KEY, String(now));
@@ -255,7 +255,7 @@ function flush() {
   if (!lock.tryLock(20000)) return;
   try {
     if (props.getProperty(DIRTY_KEY) !== String(edited)) return; // edited again meanwhile: next minute
-    if (dispatch_('update.yml', { fetch: false })) {
+    if (dispatch_('update.yml', { fetch: 'false' })) {
       props.setProperty(SENT_KEY, String(now));
       props.deleteProperty(DIRTY_KEY);
     }
@@ -312,7 +312,7 @@ function setToken() {
 // Menu: start the site update now (same as an edit, without waiting).
 function updateSiteNow() {
   if (!PropertiesService.getScriptProperties().getProperty(TOKEN_KEY)) return toast_('Set a GitHub token first (Kacky > Set GitHub token).');
-  var ok = dispatch_('update.yml', { fetch: false });
+  var ok = dispatch_('update.yml', { fetch: 'false' });
   if (ok) {
     PropertiesService.getScriptProperties().setProperty(SENT_KEY, String(Date.now()));
     PropertiesService.getScriptProperties().deleteProperty(DIRTY_KEY);
