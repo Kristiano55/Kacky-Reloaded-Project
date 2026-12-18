@@ -4,6 +4,7 @@
 // Discord, Twitter/X, WhatsApp etc. read these tags; people are sent straight to the real page.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fmt, esc, slug } from '../js/format.js';
 import { runnersOf, credit } from '../js/model.js';
 import { toCsv, feedVersion } from './lib/csv.mjs';
@@ -85,14 +86,17 @@ for (const m of maps) {
 const coreCsv = toCsv(core), extraCsv = toCsv(extra);
 await writeFile('data/sheet_core.csv', coreCsv);
 await writeFile('data/sheet_extra.csv', extraCsv);
-// The sheet's Apps Script polls this and re-imports the feeds only when "v" changes (sheet/webhook.gs)
-const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(), ...(process.env.GITHUB_SHA ? { sha: process.env.GITHUB_SHA.slice(0, 8) } : {}) };
-await writeFile('data/version.json', JSON.stringify(version));
-console.log(`sheet feeds: data/sheet_core.csv, data/sheet_extra.csv (version ${version.v})`);
 
 // ---- data/site.json: everything the page needs in one request, only the fields it uses ----
 const site = siteData({
   maps, wr, tas, classify, videos, dates: await rd('data/tas_dates.json', {}), updated: (await rd('data/updated.json', {})).at || null,
 }, (id) => existsSync(`thumbs/${id}.webp`));
-await writeFile('data/site.json', JSON.stringify(site));
-console.log(`site data: data/site.json (${Math.round(JSON.stringify(site).length / 1024)} KB)`);
+const siteText = JSON.stringify(site);
+await writeFile('data/site.json', siteText);
+console.log(`site data: data/site.json (${Math.round(siteText.length / 1024)} KB)`);
+// Written after site.json, so a page that sees a new "s" can fetch the matching site.json (js/live.js).
+// The sheet's Apps Script polls this and re-imports the feeds only when "v" changes (sheet/webhook.gs)
+const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(), s: createHash('sha256').update(siteText).digest('hex').slice(0, 12), ...(process.env.GITHUB_SHA ? { sha: process.env.GITHUB_SHA.slice(0, 8) } : {}) };
+await writeFile('data/version.json', JSON.stringify(version));
+console.log(`sheet feeds: data/sheet_core.csv, data/sheet_extra.csv (version ${version.v})`);
+

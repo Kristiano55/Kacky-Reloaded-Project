@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { toCsv, feedVersion } from '../scripts/lib/csv.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -87,4 +88,5 @@ test('build_pages writes share pages with escaped preview tags and the sheet fee
   const ver = json(dir, 'data/version.json');
   assert.equal(ver.v, feedVersion(readFileSync(join(dir, 'data/sheet_core.csv'), 'utf8'), readFileSync(join(dir, 'data/sheet_extra.csv'), 'utf8')));
   assert.ok(!Number.isNaN(Date.parse(ver.at)));
+  assert.equal(ver.s, createHash('sha256').update(readFileSync(join(dir, 'data/site.json'), 'utf8')).digest('hex').slice(0, 12));
 });

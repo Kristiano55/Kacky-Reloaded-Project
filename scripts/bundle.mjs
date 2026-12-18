@@ -1,6 +1,6 @@
 // Deploy step: assemble _site/ with only what visitors need —
 //   one minified JS bundle (instead of 14 modules), minified CSS, fonts, thumbnails,
-//   data/site.json + data/inputs + sheet feeds, the m/ p/ share pages, and the service worker (sw.js).
+//   data/site.json + data/inputs + sheet feeds, the m/ p/ share pages, icons/ + manifest, 404.html, and the service worker (sw.js).
 // Development keeps the readable sources (index.html → js/main.js); only _site/ is rewritten.
 // Run after scripts/build_pages.mjs. Usage: node scripts/bundle.mjs
 import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
@@ -26,7 +26,8 @@ await writeFile(`${OUT}/.nojekyll`, '');
 await cp('sw.js', `${OUT}/sw.js`); // offline support; registered by the bundled page only
 
 const copy = async (from, to = from) => { if (existsSync(from)) await cp(from, `${OUT}/${to}`, { recursive: true }); };
-for (const d of ['fonts', 'thumbs', 'm', 'p', 'data/inputs']) await copy(d);
+for (const d of ['fonts', 'thumbs', 'icons', 'm', 'p', 'data/inputs']) await copy(d);
+for (const f of ['manifest.webmanifest', '404.html']) await copy(f); // installable app + GitHub Pages' not-found page
 for (const f of ['site.json', 'version.json', 'sheet_core.csv', 'sheet_extra.csv']) await copy(`data/${f}`);
 // raw JSON stays published for anyone building on the data (bots, other sites)
 for (const f of ['maps.json', 'wr.json', 'tas.json', 'classify.json', 'videos.json', 'tas_dates.json', 'updated.json']) await copy(`data/${f}`);
