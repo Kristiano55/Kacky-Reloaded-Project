@@ -5,9 +5,11 @@ const H = 3600e3;
 const ago = (ms) => (ms < 48 * H ? `${Math.round(ms / H)} h` : `${Math.round(ms / (24 * H))} days`);
 const time = (s) => { const t = Date.parse(s ?? ''); return Number.isNaN(t) ? null : t; };
 
-/** Successful, non-push update.yml runs, newest first (by updated_at). Only these can be refreshes. */
+/** Finished non-push update.yml runs, newest first (by updated_at). A run that failed later (e.g. its WR deploy)
+ *  can still hold a successful data job, so dataJobDone decides; cancelled/skipped runs never refreshed. */
 export const refreshCandidates = (runs) => (runs || [])
-  .filter((r) => r.conclusion === 'success' && r.event !== 'push' && time(r.updated_at) != null)
+  .filter((r) => r.status === 'completed' && ['success', 'failure'].includes(r.conclusion)
+    && r.event !== 'push' && time(r.updated_at) != null)
   .sort((a, b) => time(b.updated_at) - time(a.updated_at));
 
 /** When the run's `data` job finished, or null if it didn't succeed (e.g. the gate stood down). */

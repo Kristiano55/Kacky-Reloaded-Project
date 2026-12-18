@@ -118,6 +118,7 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       full_checks: false
+      artifact_name: pages-tas
     secrets: inherit
 
   # Code pushes: full checks before deploying
@@ -126,6 +127,7 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       full_checks: true
+      artifact_name: pages-push
     secrets: inherit
 
   # Slow WR sweep (Trackmania.io rate limits), after the TAS deploy.
@@ -195,4 +197,5 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       full_checks: false
+      artifact_name: pages-wr
     secrets: inherit

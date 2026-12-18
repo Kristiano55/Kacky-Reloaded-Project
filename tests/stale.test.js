@@ -23,15 +23,16 @@ test('staleness: fresh, refresh > 6 h, data > 24 h, missing', () => {
   assert.match(m.reasons.join(' '), /No successful data refresh.*updated\.json is missing/);
 });
 
-test('refreshCandidates keeps successful non-push runs, newest first; dataJobDone reads the data job', () => {
+test('refreshCandidates keeps finished non-push runs (failed ones too: a late deploy failure can follow a good data job), newest first; dataJobDone reads the data job', () => {
   const runs = [
-    { id: 1, conclusion: 'success', event: 'schedule', updated_at: hAgo(3) },
-    { id: 2, conclusion: 'success', event: 'push', updated_at: hAgo(1) },
-    { id: 3, conclusion: 'failure', event: 'workflow_dispatch', updated_at: hAgo(1) },
-    { id: 4, conclusion: 'success', event: 'workflow_dispatch', updated_at: hAgo(2) },
-    { id: 5, conclusion: null, event: 'schedule', updated_at: hAgo(0) },
+    { id: 1, status: 'completed', conclusion: 'success', event: 'schedule', updated_at: hAgo(3) },
+    { id: 2, status: 'completed', conclusion: 'success', event: 'push', updated_at: hAgo(1) },
+    { id: 3, status: 'completed', conclusion: 'failure', event: 'workflow_dispatch', updated_at: hAgo(1) },
+    { id: 4, status: 'completed', conclusion: 'success', event: 'workflow_dispatch', updated_at: hAgo(2) },
+    { id: 5, status: 'in_progress', conclusion: null, event: 'schedule', updated_at: hAgo(0) },
+    { id: 6, status: 'completed', conclusion: 'cancelled', event: 'schedule', updated_at: hAgo(0.5) },
   ];
-  assert.deepEqual(refreshCandidates(runs).map((r) => r.id), [4, 1]);
+  assert.deepEqual(refreshCandidates(runs).map((r) => r.id), [3, 4, 1]);
   assert.equal(dataJobDone([{ name: 'gate', conclusion: 'success' }, { name: 'data', conclusion: 'skipped', completed_at: 'x' }]), null);
   assert.equal(dataJobDone([{ name: 'data', conclusion: 'success', completed_at: 'T' }]), 'T');
   assert.equal(dataJobDone([{ name: 'tas', conclusion: 'success', completed_at: 'U' }]), 'U');
@@ -82,7 +83,7 @@ async function check(gh, { at = hAgo(1), hook = 'https://secret-hook', sheetHook
   } finally { console.log = log; }
 }
 
-const okRun = (id, h) => ({ id, conclusion: 'success', event: 'schedule', updated_at: hAgo(h) });
+const okRun = (id, h) => ({ id, status: 'completed', conclusion: 'success', event: 'schedule', updated_at: hAgo(h) });
 const dataJob = (h) => [{ name: 'data', conclusion: 'success', completed_at: hAgo(h) }];
 
 test('run: stale with no open issue opens one and posts once, without logging the webhook', async () => {
