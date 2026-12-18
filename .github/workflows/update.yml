@@ -69,10 +69,10 @@ jobs:
       - name: Extract TAS inputs from replays (GBX.NET)
         if: steps.need.outputs.missing != '0'
         run: dotnet run --project tools/extract -c Release -- data/tas.json data/inputs
-      - name: Any maps without a card thumbnail?
+      - name: Any maps without a card thumbnail or share image?
         id: thumbs
-        run: echo "missing=$(node -e "const fs=require('fs');console.log(require('./data/maps.json').filter(m=>m.thumb&&!fs.existsSync('thumbs/'+m.id+'.webp')).length)")" >> "$GITHUB_OUTPUT"
-      - name: Make card thumbnails (640x180 WebP)
+        run: echo "missing=$(node -e "const fs=require('fs');console.log(require('./data/maps.json').filter(m=>m.thumb&&!(fs.existsSync('thumbs/'+m.id+'.webp')&&fs.existsSync('og/'+m.id+'.jpg'))).length)")" >> "$GITHUB_OUTPUT"
+      - name: Make card thumbnails (640x180 WebP) and share images (600x315 JPEG)
         if: steps.thumbs.outputs.missing != '0'
         run: pip install --quiet pillow && python3 scripts/thumbs.py
       - name: Read tags and videos from the Google Sheet
@@ -103,7 +103,7 @@ jobs:
         run: |
           git config user.name "kacky-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data thumbs 2>/dev/null || git add data
+          git add data thumbs og 2>/dev/null || git add data thumbs 2>/dev/null || git add data
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "no data changes"; exit 0; fi
           echo "{\"at\":\"$(date -u +%FT%TZ)\"}" > data/updated.json && git add data/updated.json
           summary=$(git diff --cached --name-only | sed 's#data/##' | sed 's#inputs/.*#inputs#' | sort -u | paste -sd, -)
@@ -182,7 +182,7 @@ jobs:
         run: |
           git config user.name "kacky-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data thumbs 2>/dev/null || git add data
+          git add data thumbs og 2>/dev/null || git add data thumbs 2>/dev/null || git add data
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "no data changes"; exit 0; fi
           echo "{\"at\":\"$(date -u +%FT%TZ)\"}" > data/updated.json && git add data/updated.json
           summary=$(git diff --cached --name-only | sed 's#data/##' | sed 's#inputs/.*#inputs#' | sort -u | paste -sd, -)

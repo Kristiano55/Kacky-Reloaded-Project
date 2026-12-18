@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { toCsv, feedVersion } from '../scripts/lib/csv.mjs';
@@ -14,7 +14,7 @@ const MOCK = join(ROOT, 'tests/helpers/mock-fetch.mjs');
 function workspace(files) {
   const dir = mkdtempSync(join(tmpdir(), 'kacky-'));
   mkdirSync(join(dir, 'data'));
-  for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), typeof content === 'string' ? content : JSON.stringify(content));
+  for (const [name, content] of Object.entries(files)) { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), typeof content === 'string' ? content : JSON.stringify(content)); }
   return dir;
 }
 const run = (dir, script, env = {}) => execFileSync(process.execPath, ['--import', MOCK, join(ROOT, script)], { cwd: dir, env: { ...process.env, GSHEET_RETRY_MS: '0', ...env }, encoding: 'utf8' });
@@ -73,6 +73,16 @@ test('gsheet_sync retries a flaky export, then gives up and keeps previous data'
   assert.deepEqual(json(dir, 'data/videos.json'), prev, 'three failures: previous data kept');
 });
 
+test('build_pages uses the wide og/<id>.jpg preview image when thumbs.py made one', () => {
+  const dir = workspace({ 'data/maps.json': maps, 'data/tas.json': tas, 'data/wr.json': wr, 'data/classify.json': {}, 'data/videos.json': [], 'og/1.jpg': 'x' });
+  run(dir, 'scripts/build_pages.mjs', { SITE_URL: 'https://site.example' });
+  const m1 = readFileSync(join(dir, 'm/1.html'), 'utf8');
+  assert.match(m1, /og:image" content="https:\/\/site\.example\/og\/1\.jpg"/);
+  assert.match(m1, /og:image:width" content="600"/);
+  assert.match(m1, /twitter:image" content="https:\/\/site\.example\/og\/1\.jpg"/);
+  assert.match(readFileSync(join(dir, 'p/Elliott.html'), 'utf8'), /og\/1\.jpg/);
+});
+
 test('build_pages writes share pages with escaped preview tags and the sheet feeds', () => {
   const dir = workspace({ 'data/maps.json': maps, 'data/tas.json': tas, 'data/wr.json': wr, 'data/classify.json': {}, 'data/videos.json': [] });
   run(dir, 'scripts/build_pages.mjs', { SITE_URL: 'https://site.example' });
@@ -81,6 +91,7 @@ test('build_pages writes share pages with escaped preview tags and the sheet fee
   assert.match(m1, /og:image" content="https:\/\/img\/1\.jpg"/);
   assert.match(m1, /og:url" content="https:\/\/site\.example\/m\/1\.html"/);
   assert.ok(existsSync(join(dir, 'p/Elliott.html')));
+  assert.match(readFileSync(join(dir, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/site\.example\/<\/loc>/);
   const core = readFileSync(join(dir, 'data/sheet_core.csv'), 'utf8').split('\n');
   assert.equal(core[0], '#,Edition,Author,WR (s),WR holder,Best TAS (s),TAS by,Gap vs WR (s)');
   assert.equal(core[1], '1,KR1,a1,14.168,Arne,8.055,Elliott,-6.113');

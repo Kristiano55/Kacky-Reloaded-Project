@@ -98,6 +98,17 @@ function wireControls() {
   });
   $('#filter').addEventListener('change', (e) => update({ filter: e.target.value }));
   $('#sort').addEventListener('change', (e) => update({ sort: e.target.value }));
+  // "/" jumps to search from anywhere (not while typing or with a page open); Esc in search clears it
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || $('#modal').open) return;
+    if (e.target.closest?.('input, select, textarea, [contenteditable="true"]')) return;
+    e.preventDefault();
+    if (state.view !== 'maps') update({ view: 'maps' });
+    $('#q').focus(); $('#q').select();
+  });
+  $('#q').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.target.value = ''; update({ q: '' }); }
+  });
   $('#modal').addEventListener('close', onPageClosed);
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') e.target.close(); });
 }

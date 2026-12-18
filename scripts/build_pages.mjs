@@ -17,6 +17,11 @@ const wr = await rd('data/wr.json', {});
 const tas = await rd('data/tas.json', {});
 const COL = ['', '#ffffff', '#5bff8a', '#3da5ff', '#ff4d6d', '#b06bff', '#ffc83d', '#35e0ff'];
 
+/** Preview image for a map: the 600x315 og/<id>.jpg made by scripts/thumbs.py (shown whole by Twitter/X,
+ *  Discord, WhatsApp), else the square original, which those crop. */
+const mapImage = (m) => (existsSync(`og/${m.id}.jpg`)
+  ? { url: `${BASE}/og/${m.id}.jpg`, wide: true, alt: `Kacky Reloaded map #${m.id}` }
+  : m.thumb ? { url: m.thumb, wide: false, alt: `Kacky Reloaded map #${m.id}` } : null);
 const gapTxt = (d) => (d < 0 ? '−' : '+') + fmt(Math.abs(d));
 
 const page = ({ title, desc, image, color, target, self }) => `<!DOCTYPE html>
@@ -28,7 +33,9 @@ const page = ({ title, desc, image, color, target, self }) => `<!DOCTYPE html>
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(self)}">
-${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${esc(image)}">` : '<meta name="twitter:card" content="summary">'}
+${image ? `<meta property="og:image" content="${esc(image.url)}">${image.wide ? '\n<meta property="og:image:width" content="600">\n<meta property="og:image:height" content="315">' : ''}
+<meta property="og:image:alt" content="${esc(image.alt)}">
+<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${esc(image.url)}">` : '<meta name="twitter:card" content="summary">'}
 <meta name="theme-color" content="${color}">
 <meta http-equiv="refresh" content="0; url=${esc(target)}">
 <script>location.replace(${JSON.stringify(target)})</script>
@@ -50,7 +57,7 @@ for (const m of maps) {
     ? `TAS ${fmt(best.t)} by ${best.by}${w ? ` (${gapTxt(best.t - w.t)} vs WR ${fmt(w.t)} by ${w.by})` : ''}` + (runs.length > 1 ? ` · ${runs.length} TAS runs` : '')
     : `No TAS yet · WR ${fmt(w?.t)}${w ? ` by ${w.by}` : ''} · author ${m.author}`;
   await writeFile(`m/${m.id}.html`, page({
-    title: `KR${m.ed} #${m.id} · Kacky Reloaded TAS`, desc, image: m.thumb, color: COL[m.ed], target: `${BASE}/#map-${m.id}`, self: `${BASE}/m/${m.id}.html`,
+    title: `KR${m.ed} #${m.id} · Kacky Reloaded TAS`, desc, image: mapImage(m), color: COL[m.ed], target: `${BASE}/#map-${m.id}`, self: `${BASE}/m/${m.id}.html`,
   }));
 }
 for (const [name, list] of Object.entries(players)) {
@@ -61,7 +68,7 @@ for (const [name, list] of Object.entries(players)) {
   const desc = `${credit(count)} best TAS${count === 1 ? '' : 'es'} · ${list.length} run${list.length === 1 ? '' : 's'}` +
     (saved ? ` · ${gapTxt(saved)} vs WR in total` : '') + (best?.gap < 0 ? ` · biggest: KR${best.m.ed} #${best.m.id} (${gapTxt(best.gap)})` : '');
   await writeFile(`p/${slug(name)}.html`, page({
-    title: `${name} · Kacky Reloaded TAS`, desc, image: best?.m.thumb || tops[0]?.m.thumb, color: '#c6ff3d',
+    title: `${name} · Kacky Reloaded TAS`, desc, image: mapImage(best?.m || tops[0]?.m || {}), color: '#c6ff3d',
     target: `${BASE}/#player-${encodeURIComponent(name)}`, self: `${BASE}/p/${slug(name)}.html`,
   }));
 }
@@ -100,3 +107,13 @@ const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(
 await writeFile('data/version.json', JSON.stringify(version));
 console.log(`sheet feeds: data/sheet_core.csv, data/sheet_extra.csv (version ${version.v})`);
 
+
+// ---- search engines: sitemap.xml (the share pages only redirect, so only the home page is listed).
+// No robots.txt: crawlers only read one at the domain root, which a GitHub project site doesn't own.
+const lastmod = (version.at || '').slice(0, 10);
+await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${esc(BASE)}/</loc><lastmod>${lastmod}</lastmod><changefreq>hourly</changefreq></url>
+</urlset>
+`);
+console.log('search: sitemap.xml');

@@ -13,3 +13,4 @@ data/version.json
 js/app.min.js
 style.min.css
 _site/
+sitemap.xml
