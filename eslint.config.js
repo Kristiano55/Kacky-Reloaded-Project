@@ -1,6 +1,6 @@
 // ESLint (flat config, no packages to install): `npm run lint`.
 const browser = Object.fromEntries(['window', 'document', 'location', 'history', 'navigator', 'fetch', 'URL', 'URLSearchParams',
-  'matchMedia', 'IntersectionObserver', 'setTimeout', 'clearTimeout', 'console', 'performance'].map((g) => [g, 'readonly']));
+  'matchMedia', 'IntersectionObserver', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestIdleCallback', 'console', 'performance'].map((g) => [g, 'readonly']));
 const serviceworker = Object.fromEntries(['self', 'caches', 'fetch', 'URL', 'Response', 'Request', 'setTimeout', 'clearTimeout', 'console'].map((g) => [g, 'readonly']));
 const node = Object.fromEntries(['process', 'console', 'fetch', 'Response', 'URL', 'URLSearchParams', 'setTimeout', 'clearTimeout'].map((g) => [g, 'readonly']));
 

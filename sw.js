@@ -1,7 +1,7 @@
 // Service worker for the deployed site (registered from js/main.js only on the HTTPS bundled build).
 //   network first (3 s timeout, cache fallback):  page navigations and data/site.json
 //   cache first:                                  same-origin ?v=<sha> assets, fonts/, thumbs/
-//   untouched:                                    everything else (TMTAS Exchange, data/inputs, m/ p/ pages, ...)
+//   untouched:                                    data/version.json (polled by js/live.js), everything else (TMTAS Exchange, data/inputs, m/ p/ pages, ...)
 // scripts/cache_bust.mjs stamps VERSION with the commit, so each deploy starts a fresh cache.
 const VERSION = 'dev';
 const CACHE = `kacky-${VERSION}`;
@@ -24,7 +24,7 @@ function strategy(req) {
   const base = new URL(self.registration.scope).pathname;
   const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname.replace(/^\//, '');
   if (req.mode === 'navigate') return path === '' || path === 'index.html' ? 'network' : null;
-  if (path === 'data/site.json') return 'network';
+  if (path === 'data/site.json') return 'network'; // before the ?v= rule: live.js asks for site.json?v=<hash>
   if (url.searchParams.has('v') || path.startsWith('fonts/') || path.startsWith('thumbs/')) return 'cache';
   return null;
 }

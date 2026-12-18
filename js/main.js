@@ -7,6 +7,7 @@
 //   router.js   URL ⇄ state, map/profile pages as history steps
 //   html.js     shared HTML pieces (player links, tags, video cards)
 //   views/*     one file per part of the page
+//   live.js     open tabs pick up new data/site.json builds
 //
 // All clicks go through one handler below, keyed on data-action / data-player attributes.
 import { buildMaps, allVideos } from './model.js';
@@ -19,6 +20,7 @@ import { renderStats } from './views/stats.js';
 import { renderVideos } from './views/videos.js';
 import { showMapPage, toggleInputs } from './views/mapPage.js';
 import { showPlayerPage } from './views/playerPage.js';
+import { startLive } from './live.js';
 
 const load = (f, d) => fetch(f).then((r) => (r.ok ? r.json() : d)).catch(() => d);
 
@@ -100,12 +102,16 @@ function wireControls() {
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') e.target.close(); });
 }
 
-async function init() {
-  const { maps, wr, tas, classify, videos, dates, updated } = await loadData();
+/** Fill the store from loaded data (first load, and again when js/live.js fetches a newer site.json). */
+function applyData({ maps, wr, tas, classify, videos, dates, updated }) {
   const built = buildMaps({ maps, wr, tas, classify });
   Object.assign(store, { maps: built, videos: allVideos(built, videos), dates, updated });
   $('#empty').textContent = built.length ? 'No maps match.' : 'Couldn’t load the map data. Please reload the page.';
   if (store.updated) $('#updated').textContent = 'Last new record ' + new Date(store.updated).toLocaleString();
+}
+
+async function init() {
+  applyData(await loadData());
 
   const options = (sel) => [...$(sel).options].map((o) => o.value);
   readUrl({ filters: options('#filter'), sorts: options('#sort') });
@@ -117,6 +123,10 @@ async function init() {
   render();
   routePage(true);
   document.addEventListener('runs-updated', () => { renderHeader(); render(); });
+  // keep an open tab current: bundled build only (source runs have no data/version.json)
+  if (document.querySelector('script[src*="app.min.js"]')) {
+    startLive((site) => { applyData(site); renderHeader(); render(); });
+  }
 }
 
 init();
