@@ -31,12 +31,17 @@ export function runEmbed(map, run, runs, wr) {
   ];
   if (/^https?:\/\//i.test(run.video || '')) fields.push({ name: 'Video', value: run.video, inline: false });
   const e = {
+    author: { name: rank === 1 ? 'New best TAS' : 'New TAS', url: SITE },
     title: `KR${map.ed} #${map.id}`,
     url: `${SITE}/m/${map.id}.html`,
     color: parseInt((COL[map.ed] || '#ffffff').slice(1), 16),
     fields,
+    footer: { text: 'Kacky Reloaded TAS' },
   };
-  if (map.thumb) e.thumbnail = { url: map.thumb };
+  if (map.author) e.description = `Map by ${escMd(map.author)}`;
+  // Full-width map picture: the full-size Nadeo thumbnail, else the site's own banner crop
+  const img = /^https?:\/\//i.test(map.thumb || '') ? map.thumb : `${SITE}/thumbs/${map.id}.webp`;
+  e.image = { url: img };
   return e;
 }
 
