@@ -65,3 +65,12 @@ export const issueBody = (reasons, { repo, failedRun }) => [
 ].join('\n');
 
 export const recoveredComment = () => 'Data is updating again. Closing.';
+
+/** A reason when the main site (Cloudflare Pages, which builds on its own) still serves an older commit than
+ *  main's newest one `minutes` after that commit: a failing build or the free plan's 500 builds a month used up.
+ *  `live`: the site's data/version.json ({ sha }); `head`: { sha, at } of main. Null when fine or unknown. */
+export function liveLag({ live, head, now = Date.now(), minutes = 40, site = 'the site' }) {
+  const at = time(head?.at);
+  if (!live?.sha || !head?.sha || at == null || head.sha.startsWith(live.sha) || now - at < minutes * 60e3) return null;
+  return `${site} still serves commit ${live.sha}, ${Math.round((now - at) / 60e3)} min after main moved to ${head.sha.slice(0, 8)} (Cloudflare Pages build failing, or out of builds this month?).`;
+}

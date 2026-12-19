@@ -55,3 +55,17 @@ test('the page builds the same maps from site.json as from the raw files', () =>
   assert.deepEqual(buildMaps(site).map(shown), before);
   for (const m of buildMaps(raw)) for (const r of m.runs) assert.equal(site.dates[r.id], raw.dates[r.id]);
 });
+
+test('the content security policy allows every video host the page embeds and every map image host', async () => {
+  const { embed } = await import('../js/embed.js');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  const dir = (name) => csp.match(new RegExp(`(?:^|; )${name} ([^;]+)`))[1].split(' ');
+  const samples = ['https://youtu.be/abc', 'https://clips.twitch.tv/Clip', 'https://www.twitch.tv/videos/123',
+    'https://medal.tv/games/trackmania/clips/abc', 'https://streamable.com/abc'];
+  for (const u of samples) assert.ok(dir('frame-src').includes(new URL(embed(u, 'x').src).origin), `frame-src misses ${u}`);
+  assert.ok(dir('img-src').includes(new URL(embed('https://youtu.be/abc').thumb).origin));
+  const maps = JSON.parse(readFileSync(new URL('../data/maps.json', import.meta.url), 'utf8'));
+  for (const o of new Set(maps.filter((m) => m.thumb).map((m) => new URL(m.thumb).origin))) assert.ok(dir('img-src').includes(o), `img-src misses ${o}`);
+  assert.ok(dir('script-src').every((s) => !/unsafe/.test(s)), 'no inline or eval scripts');
+});

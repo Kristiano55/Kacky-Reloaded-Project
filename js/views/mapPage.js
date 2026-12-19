@@ -2,6 +2,7 @@
 import { esc, fmt, fmtGap } from '../format.js';
 import { $, store, mapById, edColor, TMTAS, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
+import { replayUrl } from '../model.js';
 import { playerLink, tags, videoGrid, copyButton, pageButtons, icon } from '../html.js';
 
 /** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 30-minute data refresh).
@@ -15,14 +16,18 @@ async function liveRuns(m) {
   return runs;
 }
 async function fetchRuns(m) {
-  const r = await fetch(`${TMTAS}/api/tick/leaderboard?map_uid=${encodeURIComponent(m.uid)}`);
+  // give up on a hung request after 10 s (the saved runs stay up)
+  const r = await fetch(`${TMTAS}/api/tick/leaderboard?map_uid=${encodeURIComponent(m.uid)}`, AbortSignal.timeout ? { signal: AbortSignal.timeout(10_000) } : {});
   if (!r.ok) throw new Error(`TMTAS ${r.status}`);
   const j = await r.json();
   if (!Array.isArray(j?.records)) throw new Error('TMTAS: no records');
   const cats = Object.fromEntries((j.categories || []).map((c) => [c.id, c.name]));
+  // the download link is rebuilt from the replay id (never a URL taken as-is from the API)
   const runs = j.records.flatMap((r) => {
-    try { return [{ by: r.name, t: r.time_ms, replay: r.replay_url, id: +new URL(r.replay_url).searchParams.get('id'), cat: cats[r.category_id] || '' }]; }
-    catch { return []; } // unparsable replay_url: skip this record only
+    let id;
+    try { id = Math.trunc(+new URL(r.replay_url).searchParams.get('id')); } catch { return []; } // unparsable replay_url: skip this record only
+    if (!(id > 0) || !Number.isFinite(r.time_ms) || r.time_ms <= 0) return [];
+    return [{ by: String(r.name ?? ''), t: r.time_ms, replay: replayUrl(id), id, cat: cats[r.category_id] || '' }];
   }).sort((a, b) => a.t - b.t);
   if (!runs.length && m.runs.length) throw new Error('TMTAS: empty list'); // don't wipe saved runs
   return runs;

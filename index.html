@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What the page may load. Outside data (names, video links) is escaped already; this is the second line of defence.
+     A new video host or image source must be added here (tests/site.test.js checks the embed hosts). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://core.trackmania.nadeo.live https://i.ytimg.com; font-src 'self'; connect-src 'self' https://tmtas.exchange; media-src https:; frame-src https://www.youtube-nocookie.com https://clips.twitch.tv https://player.twitch.tv https://medal.tv https://streamable.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Kacky Reloaded · TAS Project</title>
 <meta name="description" content="Every Kacky Reloaded map (KR1–KR7): live world records from Trackmania.io against the best TAS runs from TMTAS Exchange.">
 <link rel="preload" href="fonts/chakra-petch-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin>

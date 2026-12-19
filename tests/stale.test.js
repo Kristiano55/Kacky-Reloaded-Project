@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { likelyCauses, latestFailedRun, refreshCandidates, dataJobDone, staleness, decide, alertBody, issueBody, LABEL } from '../scripts/lib/stale.mjs';
+import { likelyCauses, latestFailedRun, refreshCandidates, dataJobDone, staleness, liveLag, decide, alertBody, issueBody, LABEL } from '../scripts/lib/stale.mjs';
 import { run } from '../scripts/stale_check.mjs';
 
 const now = Date.parse('2026-12-11T12:00:00Z');
@@ -150,4 +150,30 @@ test('likelyCauses: Worker, sheet watchdog, upstream (with failed run link); in 
   assert.equal(latestFailedRun([]), null);
   assert.match(issueBody(['x'], { repo, failedRun: 'https://x/run/9' }), /Likely causes:\n1\. [\s\S]*3\. TMTAS[\s\S]*run\/9/);
   assert.match(alertBody(['x'], { repo }).content, /<https:\/\/github\.com\/Kristiano55\/Kacky-Reloaded-Project\/blob\/main\/worker\/README\.md>/);
+});
+
+test('liveLag: alerts only when the live site is behind main for long enough', () => {
+  const t0 = Date.parse('2026-12-19T12:00:00Z');
+  const head = { sha: 'abcdef1234567890', at: '2026-12-19T11:00:00Z' };
+  assert.match(liveLag({ live: { sha: '11112222' }, head, now: t0 }), /still serves commit 11112222, 60 min after main moved to abcdef12/);
+  assert.equal(liveLag({ live: { sha: 'abcdef12' }, head, now: t0 }), null, 'up to date');
+  assert.equal(liveLag({ live: { sha: '11112222' }, head, now: Date.parse('2026-12-19T11:20:00Z') }), null, 'build may still be running');
+  assert.equal(liveLag({ live: null, head, now: t0 }), null, 'unreadable: unknown, no alert');
+  assert.equal(liveLag({ live: { v: 'x' }, head, now: t0 }), null, 'older build without sha');
+});
+
+test('run: a live site stuck on an old commit opens an alert even when data is fresh', async () => {
+  const gh = fakeGh({ runs: [okRun(1, 1)], jobs: { 1: dataJob(1) } });
+  const dir = await mkdtemp(join(tmpdir(), 'stale-'));
+  const dataFile = join(dir, 'updated.json');
+  await writeFile(dataFile, JSON.stringify({ at: hAgo(1) }));
+  const posts = [], log = console.log;
+  console.log = () => {};
+  try {
+    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_TAS_WEBHOOK: 'h' }, fetch: gh.f, now, dataFile,
+      post: async (url, body) => posts.push(body), sheet: async () => {},
+      live: async () => ({ sha: '11112222' }), head: () => ({ sha: 'abcdef1234', at: hAgo(2) }) });
+    assert.equal(action, 'open');
+    assert.match(JSON.stringify(posts[0]), /still serves commit 11112222/);
+  } finally { console.log = log; }
 });

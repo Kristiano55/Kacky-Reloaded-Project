@@ -104,7 +104,9 @@ await writeFile('data/site.json', siteText);
 console.log(`site data: data/site.json (${Math.round(siteText.length / 1024)} KB)`);
 // Written after site.json, so a page that sees a new "s" can fetch the matching site.json (js/live.js).
 // The sheet's Apps Script polls this and re-imports the feeds only when "v" changes (sheet/webhook.gs)
-const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(), s: createHash('sha256').update(siteText).digest('hex').slice(0, 12), ...(process.env.GITHUB_SHA ? { sha: process.env.GITHUB_SHA.slice(0, 8) } : {}) };
+// the commit this build is from (GitHub Actions or Cloudflare Pages): scripts/stale_check.mjs compares it with main
+const commit = process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA;
+const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(), s: createHash('sha256').update(siteText).digest('hex').slice(0, 12), ...(commit ? { sha: commit.slice(0, 8) } : {}) };
 await writeFile('data/version.json', JSON.stringify(version));
 console.log(`sheet feeds: data/sheet_core.csv, data/sheet_extra.csv (version ${version.v})`);
 
