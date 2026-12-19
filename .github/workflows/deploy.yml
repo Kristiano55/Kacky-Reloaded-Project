@@ -48,6 +48,10 @@ jobs:
       - name: Cache-bust assets
         working-directory: _site
         run: node ../scripts/cache_bust.mjs "${GITHUB_SHA::8}"
+      # This copy is the old address: every page becomes a "we moved" notice that forwards to the same page
+      # on the main site (Cloudflare Pages builds separately and never runs this)
+      - name: Point the GitHub Pages copy to the new site
+        run: node scripts/gh_moved.mjs _site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

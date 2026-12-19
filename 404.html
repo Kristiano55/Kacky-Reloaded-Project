@@ -16,7 +16,7 @@
   var path = location.pathname;
   var rest = path.indexOf(base) === 0 ? path.slice(base.length) : path.replace(/^\//, '');
   var m = rest.match(/^m\/(\d+)(?:\.html)?\/?$/);
-  if (m) { location.replace(base + '#map-' + m[1]); return; }
+  if (m) { location.replace(base + '?map=' + m[1]); return; }
   var p = rest.match(/^p\/([A-Za-z0-9._-]+?)\/?$/);
   if (p && !/\.html$/.test(p[1])) location.replace(base + 'p/' + p[1] + '.html');
 })();

@@ -1,7 +1,7 @@
 // The map page (dialog): WR vs best TAS, every TAS run with its inputs, videos, downloads.
 import { esc, fmt, fmtGap } from '../format.js';
 import { $, store, mapById, edColor, TMTAS, SITE } from '../store.js';
-import { canGoBack } from '../router.js';
+import { canGoBack, pageInUrl } from '../router.js';
 import { replayUrl } from '../model.js';
 import { playerLink, tags, videoGrid, copyButton, pageButtons, icon } from '../html.js';
 
@@ -54,7 +54,7 @@ async function refreshLive(m, id) {
     const key = (l) => l.map((r) => `${r.id}:${r.t}`).join();
     const changed = key(runs) !== key(m.runs);
     m.runs = runs; m.best = runs[0]; m.gap = m.best && m.wr ? m.best.t - m.wr.t : null;
-    if (dlg.open && location.hash === `#map-${id}`) draw(m, true);
+    if (dlg.open && pageInUrl().map === String(id)) draw(m, true);
     if (changed) document.dispatchEvent(new window.CustomEvent('runs-updated', { detail: { id } }));
   } catch { /* keep the cached runs */ }
 }

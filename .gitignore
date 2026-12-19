@@ -15,3 +15,4 @@ style.min.css
 _site/
 sitemap.xml
 robots.txt
+.wrangler/

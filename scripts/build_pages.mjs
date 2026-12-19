@@ -1,6 +1,6 @@
 // Generates share pages with link-preview (Open Graph) tags, run at deploy time (not committed):
-//   m/<map #>.html   -> preview: map thumbnail, best TAS vs WR      -> redirects to /#map-<#>
-//   p/<slug>.html    -> preview: player's TAS count and time saved  -> redirects to /#player-<name>
+//   m/<map #>.html   -> preview: map thumbnail, best TAS vs WR      -> redirects to /?map=<#>
+//   p/<slug>.html    -> preview: player's TAS count and time saved  -> redirects to /?player=<name>
 // Discord, Twitter/X, WhatsApp etc. read these tags; people are sent straight to the real page.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -58,7 +58,7 @@ for (const m of maps) {
     ? `TAS ${fmt(best.t)} by ${best.by}${w ? ` (${gapTxt(best.t - w.t)} vs WR ${fmt(w.t)} by ${w.by})` : ''}` + (runs.length > 1 ? ` · ${runs.length} TAS runs` : '')
     : `No TAS yet · WR ${fmt(w?.t)}${w ? ` by ${w.by}` : ''} · author ${m.author}`;
   await writeFile(`m/${m.id}.html`, page({
-    title: `KR${m.ed} #${m.id} · Kacky Reloaded TAS`, desc, image: mapImage(m), color: COL[m.ed], target: `${BASE}/#map-${m.id}`, self: `${BASE}/m/${m.id}.html`,
+    title: `KR${m.ed} #${m.id} · Kacky Reloaded TAS`, desc, image: mapImage(m), color: COL[m.ed], target: `${BASE}/?map=${m.id}`, self: `${BASE}/m/${m.id}.html`,
   }));
 }
 for (const [name, list] of Object.entries(players)) {
@@ -70,7 +70,7 @@ for (const [name, list] of Object.entries(players)) {
     (saved ? ` · ${gapTxt(saved)} vs WR in total` : '') + (best?.gap < 0 ? ` · biggest: KR${best.m.ed} #${best.m.id} (${gapTxt(best.gap)})` : '');
   await writeFile(`p/${slug(name)}.html`, page({
     title: `${name} · Kacky Reloaded TAS`, desc, image: mapImage(best?.m || tops[0]?.m || {}), color: '#c6ff3d',
-    target: `${BASE}/#player-${encodeURIComponent(name)}`, self: `${BASE}/p/${slug(name)}.html`,
+    target: `${BASE}/?player=${encodeURIComponent(name)}`, self: `${BASE}/p/${slug(name)}.html`,
   }));
 }
 console.log(`share pages: ${maps.length} maps, ${Object.keys(players).length} players`);

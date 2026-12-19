@@ -1,7 +1,8 @@
 // URL ⇄ state.
 //   ?ed=4&view=stats&f=tas&sort=gap&q=razzer   the view (replaceState: no history entries)
-//   #map-13 / #player-Name                      an open page (pushState: Back closes it)
-// Older links (#kr4, #stats, #videos) are still understood.
+//   ?ed=3&map=13 / ?player=Name                 an open page (pushState: Back closes it). In the query, not the
+//                                               hash, so a pasted link's preview card shows that map (functions/index.js).
+// Older links (#map-13, #player-Name, #kr4, #stats, #videos) are still understood.
 import { state, $ } from './store.js';
 import { safeDecode } from './format.js';
 
@@ -11,19 +12,30 @@ export function registerPages({ map, player }) { pages.map = map; pages.player =
 
 const VIEWS = ['maps', 'stats', 'videos'];
 
-export function viewQuery() {
+/** The page open in the URL: { map: '13' } / { player: 'Name' } / {}. */
+export function pageInUrl() {
+  const p = new URLSearchParams(location.search);
+  if (p.has('map')) return { map: p.get('map') };
+  if (p.has('player')) return { player: p.get('player') };
+  const mm = location.hash.match(/^#map-(\d+)$/), pm = location.hash.match(/^#player-(.+)$/);
+  return mm ? { map: mm[1] } : pm ? { player: safeDecode(pm[1]) } : {};
+}
+
+/** Path + query for the current view, plus an open page if given. */
+export function viewQuery(page = {}) {
   const p = new URLSearchParams();
   if (state.ed) p.set('ed', state.ed);
   if (state.view !== 'maps') p.set('view', state.view);
   if (state.filter !== 'all') p.set('f', state.filter);
   if (state.sort !== 'id') p.set('sort', state.sort);
   if (state.q) p.set('q', state.q);
+  if (page.map != null) p.set('map', page.map);
+  else if (page.player != null) p.set('player', page.player);
   const q = p.toString();
   return location.pathname + (q ? '?' + q : '');
 }
 
-const openHash = () => (/^#(map|player)-/.test(location.hash) ? location.hash : '');
-export function writeUrl() { history.replaceState(history.state, '', viewQuery() + openHash()); }
+export function writeUrl() { history.replaceState(history.state, '', viewQuery(pageInUrl())); }
 
 /** Read the view from the URL into `state` (call once on load, before rendering). */
 export function readUrl({ filters, sorts }) {
@@ -36,7 +48,8 @@ export function readUrl({ filters, sorts }) {
   const old = location.hash.match(/^#kr(\d|all)$/);
   if (old) state.ed = old[1] === 'all' ? 0 : +old[1];
   if (location.hash === '#stats' || location.hash === '#videos') state.view = location.hash.slice(1);
-  if (old || location.hash === '#stats' || location.hash === '#videos') history.replaceState(null, '', viewQuery());
+  // older hash links become the query form (keeps any open page)
+  if (location.hash) history.replaceState(null, '', viewQuery(pageInUrl()));
 }
 
 // ---- map / player pages as history steps ----
@@ -47,23 +60,18 @@ export const canGoBack = () => depth > 1 && pushed > 0;
 
 /** Show the page named in the hash (or close the dialog if there is none). */
 export function routePage(initial = false) {
-  const mm = location.hash.match(/^#map-(\d+)$/), pm = location.hash.match(/^#player-(.+)$/);
-  // a link to a map that doesn't exist (#map-999) closes the page instead of leaving the last one up
-  const shown = mm ? pages.map(+mm[1]) !== false : pm ? (pages.player(safeDecode(pm[1])), true) : false;
+  const { map, player } = pageInUrl();
+  // a link to a map that doesn't exist (?map=999) closes the page instead of leaving the last one up
+  const shown = map != null ? /^\d+$/.test(map) && pages.map(+map) !== false : player != null ? (pages.player(player), true) : false;
   if (!shown && $('#modal').open) { closingByNav = true; $('#modal').close(); }
   if (initial && shown) { depth = 1; pushed = 0; }
 }
 
-export function openMap(id) {
-  const h = `#map-${id}`;
-  if (location.hash !== h) { history.pushState({ page: true }, '', viewQuery() + h); pushed++; depth++; }
-  pages.map(id);
+function push(url) {
+  if (location.pathname + location.search + location.hash !== url) { history.pushState({ page: true }, '', url); pushed++; depth++; }
 }
-export function openPlayer(name) {
-  const h = '#player-' + encodeURIComponent(name);
-  if (location.hash !== h) { history.pushState({ page: true }, '', viewQuery() + h); pushed++; depth++; }
-  pages.player(name);
-}
+export function openMap(id) { push(viewQuery({ map: id })); pages.map(id); }
+export function openPlayer(name) { push(viewQuery({ player: name })); pages.player(name); }
 
 window.addEventListener('popstate', () => {
   if (ignorePop) { ignorePop = false; history.replaceState(null, '', viewQuery()); return; }

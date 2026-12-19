@@ -37,7 +37,7 @@ export function renderLatest() {
       <div class="lt-player">
         <div class="vmedia">${player}</div>
         <div class="vmeta"><div>${mapLabel(sel.m)} · ${playerLink(sel.r.by)} · <span class="mono">${fmt(sel.r.t)}</span>${sel.clip?.title ? ' · ' + esc(sel.clip.title) : ''}</div>
-          <div class="muted"><a href="#map-${sel.m.id}" data-action="map" data-id="${sel.m.id}">Open map</a>${sel.clip ? ` · <a href="${esc(sel.clip.url)}" target="_blank" rel="noopener">source ${icon('ext')}</a>` : ''}</div></div>
+          <div class="muted"><a href="?map=${sel.m.id}" data-action="map" data-id="${sel.m.id}">Open map</a>${sel.clip ? ` · <a href="${esc(sel.clip.url)}" target="_blank" rel="noopener">source ${icon('ext')}</a>` : ''}</div></div>
       </div>
     </div>`;
 }
