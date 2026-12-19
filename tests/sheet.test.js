@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runRows, runsEvent, alertEvent, refreshEvent, postSheet } from '../scripts/lib/sheet.mjs';
+import { runRows, runsEvent, alertEvent, refreshEvent, postSheet, waitForLive } from '../scripts/lib/sheet.mjs';
 import { SITE } from '../scripts/lib/discord.mjs';
 import { feedVersion } from '../scripts/lib/csv.mjs';
 
@@ -104,4 +104,15 @@ test('sheet/webhook.gs SITE matches scripts/lib/site_url.mjs', async () => {
   const { readFile } = await import('node:fs/promises');
   const gs = await readFile(new URL('../sheet/webhook.gs', import.meta.url), 'utf8');
   assert.equal(gs.match(/^var SITE = '([^']+)'/m)?.[1], SITE);
+});
+
+test('waitForLive waits until the live site serves the new feed version', async () => {
+  const answers = [null, { v: 'old' }, { v: 'new' }];
+  let n = 0, slept = 0;
+  const fetch = async () => { const j = answers[Math.min(n++, answers.length - 1)]; return j ? { ok: true, json: async () => j } : { ok: false }; };
+  assert.equal(await waitForLive('https://x', 'new', { fetch, sleep: async () => { slept++; } }), true);
+  assert.equal(n, 3); assert.equal(slept, 2);
+  n = 0;
+  assert.equal(await waitForLive('https://x', 'never', { fetch, sleep: async () => {}, tries: 4 }), false);
+  assert.equal(n, 4);
 });

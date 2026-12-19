@@ -49,3 +49,16 @@ export async function postSheet(url, body, { fetch: f = globalThis.fetch, timeou
     await sleep(retryMs);
   }
 }
+
+/** Wait until the live site serves feed version `v` (data/version.json), so the sheet doesn't re-import
+ *  the old CSVs and then skip the new ones as "already seen". The main host (Cloudflare Pages) builds on
+ *  its own and can finish after the GitHub Pages deploy. True once live, false after `tries`. */
+export async function waitForLive(site, v, { fetch: f = globalThis.fetch, sleep = wait, tries = 12, everyMs = 15_000 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    const live = await f(`${site}/data/version.json?t=${Date.now()}`, { cache: 'no-store', signal: globalThis.AbortSignal.timeout(15_000) })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => j?.v, () => null).catch(() => null);
+    if (live === v) return true;
+    if (i < tries - 1) await sleep(everyMs);
+  }
+  return false;
+}

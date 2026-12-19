@@ -1,5 +1,5 @@
 // Request helpers for Trackmania.io and TMTAS Exchange. fetch/sleep are injectable for tests.
-export const UA = 'KackyReloadedProject/1.0 (github.com/Kacky-Reloaded-Project; TAS tracker)';
+export const UA = 'KackyReloadedProject/1.0 (github.com/Kristiano55/Kacky-Reloaded-Project; TAS tracker)';
 export const TMIO = 'https://trackmania.io/api';
 export const TMTAS = 'https://tmtas.exchange/api';
 export const TMIO_TIMEOUT_MS = 30_000;

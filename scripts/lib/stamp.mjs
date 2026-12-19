@@ -9,3 +9,9 @@ export const stampSw = (src, ver) => {
   if (out === src && !src.includes(`const VERSION = '${ver}';`)) throw new Error('stampSw: VERSION line not found');
   return out;
 };
+
+/** Content-hash stamping: each `path?v=dev` in the HTML gets `?v=<hash of that file>` (via `hashOf(path)`,
+ *  null when the file is missing: then `fallback`). Unchanged files keep their URL across deploys, so a
+ *  data-only deploy doesn't make visitors download the app again. */
+export const stampHtmlByContent = (html, hashOf, fallback) =>
+  html.replace(/((?:src|href)=")([^"?]+)\?v=dev"/g, (_, a, path) => `${a}${path}?v=${hashOf(path) || fallback}"`);

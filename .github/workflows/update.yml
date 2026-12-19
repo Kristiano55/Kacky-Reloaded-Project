@@ -131,10 +131,11 @@ jobs:
       artifact_name: pages-push
     secrets: inherit
 
-  # Slow WR sweep (Trackmania.io rate limits), after the TAS deploy.
+  # Slow WR sweep (Trackmania.io rate limits), right after the TAS check (it doesn't wait for the TAS deploy;
+  # the two deploys queue behind each other in deploy.yml's pages-deploy group).
   # update.mjs --wr-only skips itself if the last sweep was <25 min ago.
   wr:
-    needs: [tas, deploy_tas]
+    needs: [tas]
     if: always() && needs.tas.result == 'success' && (github.event_name == 'schedule' || inputs.fetch)
     runs-on: ubuntu-latest
     timeout-minutes: 25
