@@ -6,10 +6,13 @@
 <meta name="robots" content="noindex">
 <title>Page not found · Kacky Reloaded TAS</title>
 <script>
-// GitHub Pages serves this for any missing path, so all links are absolute.
-// Old/short share links: /m/<n>[.html] -> the map page, /p/<slug> -> its generated p/<slug>.html.
+// The host serves this for any missing path. Works at the domain root (Cloudflare Pages) and under
+// the GitHub Pages project path (backup copy). Old/short share links: /m/<n>[.html] -> the map page,
+// /p/<slug> -> its generated p/<slug>.html.
 (function () {
-  var base = '/Kacky-Reloaded-Project/';
+  var gh = '/Kacky-Reloaded-Project/';
+  var base = location.pathname.indexOf(gh) === 0 ? gh : '/';
+  document.addEventListener('DOMContentLoaded', function () { document.getElementById('home').href = base; });
   var path = location.pathname;
   var rest = path.indexOf(base) === 0 ? path.slice(base.length) : path.replace(/^\//, '');
   var m = rest.match(/^m\/(\d+)(?:\.html)?\/?$/);
@@ -32,7 +35,7 @@
 <main>
   <h1><span>404</span> · Page not found</h1>
   <p>That page isn’t part of the Kacky Reloaded TAS tracker.</p>
-  <div><a href="/Kacky-Reloaded-Project/">Back to all maps</a></div>
+  <div><a id="home" href="/">Back to all maps</a></div>
 </main>
 </body>
 </html>

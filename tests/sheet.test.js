@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runRows, runsEvent, alertEvent, refreshEvent, postSheet } from '../scripts/lib/sheet.mjs';
+import { SITE } from '../scripts/lib/discord.mjs';
 import { feedVersion } from '../scripts/lib/csv.mjs';
 
 const maps = [{ id: 76, ed: 2, uid: 'u1' }];
@@ -10,7 +11,7 @@ test('runRows: one row per known run with rank, gap, video and link', () => {
   const rows = runRows([{ uid: 'u1', run: r(2, 8055, { video: 'https://youtu.be/x' }) }, { uid: 'nope', run: r(9, 1) }],
     { maps, tas: { u1: [r(1, 9000), r(2, 8055)] }, wr: { u1: { t: 8435 } } });
   assert.deepEqual(rows, [[76, 'KR2', 'Elliott', '8.055', '#1 (new best TAS)', '−0.380', 'Unrestricted', 'https://youtu.be/x',
-    'https://kristiano55.github.io/Kacky-Reloaded-Project/m/76.html']]);
+    SITE + '/m/76.html']]);
   const [slow] = runRows([{ uid: 'u1', run: r(1, 9000, { video: 'javascript:x' }) }], { maps, tas: { u1: [r(1, 9000), r(2, 8055)] }, wr: {} });
   assert.equal(slow[4], '#2');
   assert.equal(slow[5], '');
@@ -97,4 +98,10 @@ test('feedVersion: short stable content hash of both feeds', () => {
   assert.notEqual(feedVersion('a,b\n1,3\n', 'x\n'), v);
   assert.notEqual(feedVersion('a,b\n1,2\n', 'y\n'), v);
   assert.notEqual(feedVersion('ab', 'c'), feedVersion('a', 'bc'), 'feeds are kept apart');
+});
+
+test('sheet/webhook.gs SITE matches scripts/lib/site_url.mjs', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const gs = await readFile(new URL('../sheet/webhook.gs', import.meta.url), 'utf8');
+  assert.equal(gs.match(/^var SITE = '([^']+)'/m)?.[1], SITE);
 });

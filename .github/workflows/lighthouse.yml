@@ -13,10 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v7
+      - id: site
+        run: node --input-type=module -e "import { SITE_URL } from './scripts/lib/site_url.mjs'; console.log('url=' + SITE_URL + '/')" >> "$GITHUB_OUTPUT"
       - id: lh
         uses: treosh/lighthouse-ci-action@v13   # mobile preset by default
         with:
-          urls: https://kristiano55.github.io/Kacky-Reloaded-Project/
+          urls: ${{ steps.site.outputs.url }}
           runs: 3
           uploadArtifacts: true
           temporaryPublicStorage: true

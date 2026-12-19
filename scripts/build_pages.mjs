@@ -9,8 +9,9 @@ import { fmt, esc, slug } from '../js/format.js';
 import { runnersOf, credit } from '../js/model.js';
 import { toCsv, feedVersion } from './lib/csv.mjs';
 import { siteData } from './lib/site.mjs';
+import { SITE_URL } from './lib/site_url.mjs';
 
-const BASE = process.env.SITE_URL || 'https://kristiano55.github.io/Kacky-Reloaded-Project';
+const BASE = SITE_URL;
 const rd = async (f, d) => { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return d; } };
 const maps = await rd('data/maps.json', []);
 const wr = await rd('data/wr.json', {});

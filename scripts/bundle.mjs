@@ -6,6 +6,7 @@
 import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { SITE_URL } from './lib/site_url.mjs';
 
 const OUT = '_site';
 const esbuild = (args) => execFileSync('npx', ['--yes', 'esbuild@0.28.2', ...args], { stdio: 'inherit' });
@@ -19,7 +20,8 @@ esbuild(['style.css', '--minify', `--outfile=${OUT}/style.min.css`]);
 
 const html = (await readFile('index.html', 'utf8'))
   .replace('src="js/main.js?v=dev"', 'src="js/app.min.js?v=dev"')
-  .replace('href="style.css?v=dev"', 'href="style.min.css?v=dev"');
+  .replace('href="style.css?v=dev"', 'href="style.min.css?v=dev"')
+  .replaceAll('%SITE_URL%', SITE_URL); // canonical, og:url/og:image, JSON-LD
 if (!html.includes('app.min.js') || !html.includes('style.min.css')) throw new Error('bundle: index.html references not found');
 await writeFile(`${OUT}/index.html`, html);
 await writeFile(`${OUT}/.nojekyll`, '');

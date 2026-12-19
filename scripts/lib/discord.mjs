@@ -1,7 +1,9 @@
 // Discord webhook posts for new TAS runs. Message building is pure (unit-tested); postWebhook does the I/O.
 import { fmt, fmtGap } from '../../js/format.js';
 
-export const SITE = 'https://kristiano55.github.io/Kacky-Reloaded-Project';
+import { SITE_URL } from './site_url.mjs';
+
+export const SITE = SITE_URL;
 // Edition colours: same palette as COL in scripts/build_pages.mjs
 export const COL = ['', '#ffffff', '#5bff8a', '#3da5ff', '#ff4d6d', '#b06bff', '#ffc83d', '#35e0ff'];
 export const MAX_POSTS = 10;
