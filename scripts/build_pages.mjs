@@ -112,11 +112,12 @@ console.log(`sheet feeds: data/sheet_core.csv, data/sheet_extra.csv (version ${v
 
 
 // ---- search engines: sitemap.xml (the share pages only redirect, so only the home page is listed).
-// No robots.txt: crawlers only read one at the domain root, which a GitHub project site doesn't own.
+// robots.txt only counts at the domain root: Cloudflare Pages serves it there (the GitHub Pages copy is ignored).
 const lastmod = (version.at || '').slice(0, 10);
 await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${esc(BASE)}/</loc><lastmod>${lastmod}</lastmod><changefreq>hourly</changefreq></url>
 </urlset>
 `);
-console.log('search: sitemap.xml');
+await writeFile('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${BASE}/sitemap.xml\n`);
+console.log('search: sitemap.xml, robots.txt');

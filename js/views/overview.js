@@ -24,7 +24,7 @@ export function renderHeader() {
 
   $('#progress').innerHTML = EDITIONS.map((e) => {
     const ms = maps.filter((m) => m.ed === e), d = ms.filter((m) => m.best).length;
-    return `<button class="pg" data-action="edition" data-ed="${e}" style="--c:${edColor(e)}"><h4>KR${e}<small>${d}/${ms.length}</small></h4>
+    return `<button class="pg" data-action="edition" data-ed="${e}" style="--c:${edColor(e)}"><span class="pg-h">KR${e}<small>${d}/${ms.length}</small></span>
       ${meter(ms.length ? d / ms.length : 0, `KR${e} TAS progress`, { pct: true, text: `${d} of ${ms.length} maps` })}</button>`;
   }).join('');
 

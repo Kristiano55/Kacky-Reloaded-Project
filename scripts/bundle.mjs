@@ -29,7 +29,7 @@ await cp('sw.js', `${OUT}/sw.js`); // offline support; registered by the bundled
 
 const copy = async (from, to = from) => { if (existsSync(from)) await cp(from, `${OUT}/${to}`, { recursive: true }); };
 for (const d of ['fonts', 'thumbs', 'og', 'icons', 'm', 'p', 'data/inputs']) await copy(d);
-for (const f of ['manifest.webmanifest', '404.html', 'sitemap.xml', '_headers']) await copy(f); // installable app, not-found page, search engines, Cloudflare headers
+for (const f of ['manifest.webmanifest', '404.html', 'sitemap.xml', 'robots.txt', '_headers']) await copy(f); // installable app, not-found page, search engines, Cloudflare headers
 for (const f of ['site.json', 'version.json', 'sheet_core.csv', 'sheet_extra.csv']) await copy(`data/${f}`);
 // raw JSON stays published for anyone building on the data (bots, other sites)
 for (const f of ['maps.json', 'wr.json', 'tas.json', 'classify.json', 'videos.json', 'tas_dates.json', 'updated.json']) await copy(`data/${f}`);

@@ -36,7 +36,7 @@ export function showPlayerPage(name) {
   <div class="tags" style="margin-top:12px"><span class="tag cut-normal">${cuts('Normal cut')} Normal cuts</span><span class="tag cut-uber">${cuts('Uber')} Ubers</span><span class="tag cut-noseboost">${cuts('Noseboost')} Noseboosts</span></div>
   </div>
   ${perEdition.length ? `<div class="m-sec"><h3>By edition</h3>${perEdition.map((x) => `<div class="edbar"><b style="color:${edColor(x.e)}">KR${x.e}</b><div style="--c:${edColor(x.e)}">${meter(x.n / maxEd, `TAS runs in KR${x.e}`, { text: `${credit(x.n)} best TASes` })}</div><span class="mono">${credit(x.n)}</span></div>`).join('')}</div>` : ''}
-  <div class="m-sec"><h3>TAS runs</h3>${runs.length ? `<div class="tw"><table><tr><th>Map</th><th>Time</th><th>Rank</th><th>vs WR</th><th></th></tr>${runs.map(runRow).join('')}</table></div>` : '<p class="muted">No TAS runs.</p>'}</div>
+  <div class="m-sec"><h3>TAS runs</h3>${runs.length ? `<div class="tw" tabindex="0"><table><tr><th>Map</th><th>Time</th><th>Rank</th><th>vs WR</th><td></td></tr>${runs.map(runRow).join('')}</table></div>` : '<p class="muted">No TAS runs.</p>'}</div>
   ${videos.length ? `<div class="m-sec"><h3>Videos</h3>${videoGrid(videos, 'vgrid one')}</div>` : ''}
   ${wrs.length ? `<div class="m-sec"><h3>Human world records</h3><div class="links">${wrs.map((m) => `<button class="btn" data-action="map" data-id="${m.id}">KR${m.ed} #${m.id} · ${fmt(m.wr.t)}</button>`).join('')}</div></div>` : ''}`;
   const dlg = $('#modal');

@@ -31,7 +31,7 @@ export function renderLatest() {
   };
 
   $('#latest').innerHTML = `
-    <div class="lt-head"><h3>Latest TASes</h3><span class="muted">${state.ed ? 'KR' + state.ed : 'All editions'}</span></div>
+    <div class="lt-head"><h2>Latest TASes</h2><span class="muted">${state.ed ? 'KR' + state.ed : 'All editions'}</span></div>
     <div class="lt">
       <div class="lt-list">${L.map(item).join('')}</div>
       <div class="lt-player">

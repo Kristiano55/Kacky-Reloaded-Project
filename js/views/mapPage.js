@@ -64,7 +64,7 @@ function runsTable(m) {
   const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted">${esc(r.cat)}</td>
       <td style="text-align:right;white-space:nowrap">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn" data-action="inputs" data-id="${r.id}">${icon('keyboard')} Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay" aria-label="Download replay">${icon('download')}</a></td></tr>
       <tr class="inrow" id="in-${r.id}" hidden><td colspan="5"></td></tr>`).join('');
-  return `<div class="tw"><table><tr><th>#</th><th>Runner</th><th>Time</th><th>Category</th><th></th></tr>${rows}</table></div>`;
+  return `<div class="tw" tabindex="0"><table><tr><th>#</th><th>Runner</th><th>Time</th><th>Category</th><td></td></tr>${rows}</table></div>`;
 }
 
 function downloadButtons(m) {

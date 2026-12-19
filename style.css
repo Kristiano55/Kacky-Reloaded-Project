@@ -52,8 +52,8 @@ input:focus,select:focus{border-color:var(--acc)}
 .progress{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin:32px 0 24px}
 .pg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;cursor:pointer;transition:border-color .15s}
 .pg:hover{border-color:var(--line2)}
-.pg h4{margin:0 0 8px;font:700 15px var(--disp);display:flex;justify-content:space-between;letter-spacing:.04em;color:var(--c)}
-.pg h4 small{font:500 12px var(--mono);color:var(--mut)}
+.pg-h{margin:0 0 8px;font:700 15px var(--disp);display:flex;justify-content:space-between;letter-spacing:.04em;color:var(--c)}
+.pg-h small{font:500 12px var(--mono);color:var(--mut)}
 .meter-row{display:flex;align-items:center;gap:8px}
 .meter-row .meter{flex:1}
 .meter-pct{font:500 12px var(--mono);color:var(--mut);min-width:4.5ch;text-align:right;font-variant-numeric:tabular-nums}
@@ -102,7 +102,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 .box .big{font:500 30px var(--mono);margin:4px 0;font-variant-numeric:tabular-nums}
 .box.tasb{border-color:#1f4f5c} .box.tasb .big{color:var(--acc2)}
 .gapline{margin-top:12px;font:500 14px var(--mono)}
-h3{font:600 16px var(--disp);letter-spacing:.02em;color:var(--tx);margin:0 0 12px}
+h3,.panel h2{font:600 16px var(--disp);letter-spacing:.02em;color:var(--tx);margin:0 0 12px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
 th{white-space:nowrap;font:500 12px Inter,system-ui,sans-serif;color:var(--dim)}
@@ -179,7 +179,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:#151927}
 /* latest TASes */
 .latest{margin:32px 0 8px}
 .lt-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
-.lt-head h3{margin:0;font:700 22px var(--disp);font-style:italic;letter-spacing:.02em;color:var(--tx)}
+.lt-head h2{margin:0;font:700 22px var(--disp);font-style:italic;letter-spacing:.02em;color:var(--tx)}
 .lt{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start}
 .lt-list{display:grid;gap:8px}
 .lt-item{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;grid-template-areas:"map time" "who gap" "meta meta";gap:2px 12px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;position:relative;transition:border-color .15s,background-color .15s}
@@ -209,7 +209,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:#151927}
   .tools{gap:6px}
   #q{flex:1 1 100%}
   #filter,#sort{flex:1 1 calc(50% - 3px);min-width:0}
-  .lt-head h3{font-size:19px}
+  .lt-head h2{font-size:19px}
   .m-head h2{font-size:34px}
 }
 
@@ -271,3 +271,5 @@ button.pg{font:inherit;color:inherit;text-align:left;width:100%}
 .live-note.still{animation:none}
 .live-note[hidden]{display:none}
 @keyframes live-in{from{opacity:0;transform:translate(-50%,8px)}}
+main{min-height:100vh} /* footer stays below the fold while maps load: no layout shift */
+.foot a{text-decoration:underline} /* links in text need more than colour */
