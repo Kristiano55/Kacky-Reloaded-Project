@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps, wrDue, runMode,
+  replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps, wrDue, runMode, keepListedDates,
 } from '../scripts/lib/update.mjs';
 
 const DAY = 86400;
@@ -105,4 +105,11 @@ test('runMode reads --tas-only / --wr-only, both by default', () => {
   assert.deepEqual(runMode(['node', 'u.mjs']), { tas: true, wr: true });
   assert.deepEqual(runMode(['node', 'u.mjs', '--tas-only']), { tas: true, wr: false });
   assert.deepEqual(runMode(['node', 'u.mjs', '--wr-only', '--maps']), { tas: false, wr: true });
+});
+
+test('keepListedDates drops upload dates of replays the site does not list', () => {
+  const dates = { 1: 100, 2: 200, 999: 300 };
+  const tas = { uidA: [{ id: 1, t: 5 }], uidB: [{ id: 2, t: 6 }] };
+  assert.deepEqual(keepListedDates(dates, tas), { 1: 100, 2: 200 });
+  assert.deepEqual(keepListedDates({}, tas), {});
 });

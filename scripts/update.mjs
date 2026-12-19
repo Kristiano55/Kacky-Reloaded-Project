@@ -10,7 +10,7 @@ import { newRuns, buildPayload, postWebhook } from './lib/discord.mjs';
 import { runRows, runsEvent, postSheet } from './lib/sheet.mjs';
 import { tmioGet, tmtasGet, isWrResponse } from './lib/http.mjs';
 import { guardRuns, unposted, remember } from './lib/guards.mjs';
-import { replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps, wrDue, runMode } from './lib/update.mjs';
+import { replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps, wrDue, runMode, keepListedDates } from './lib/update.mjs';
 
 const CLUB = 3074;
 const CAMPAIGNS = {
@@ -171,7 +171,7 @@ if (mode.tas) {
       for (const r of Array.isArray(got) ? got : []) if (r.date) dates[r.id] = r.date;
     }
   }
-  await writeFile('data/tas_dates.json', JSON.stringify(dates));
+  await writeFile('data/tas_dates.json', JSON.stringify(keepListedDates(dates, tas)));
   if (cursorOk) tstate.lastCheck = now;
   await writeFile('data/tas.json', JSON.stringify(tas));
   await writeFile('.state/tmtas_state.json', JSON.stringify(tstate));

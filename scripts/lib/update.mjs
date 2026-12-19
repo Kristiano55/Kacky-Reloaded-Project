@@ -67,3 +67,10 @@ export const wrDue = (last, now, gapMin = 25) => !last || now - last >= gapMin *
 
 /** Which parts of update.mjs to run: --tas-only, --wr-only, or both. -> { tas, wr } */
 export const runMode = (argv) => ({ tas: !argv.includes('--wr-only'), wr: !argv.includes('--tas-only') });
+
+/** Upload dates only for runs the site lists. TMTAS /replays returns every game's uploads; keeping those
+ *  made a data commit (and a deploy) for each non-Kacky upload. */
+export function keepListedDates(dates, tas) {
+  const ids = new Set(Object.values(tas).flat().map((r) => String(r.id)));
+  return Object.fromEntries(Object.entries(dates).filter(([id]) => ids.has(id)));
+}
