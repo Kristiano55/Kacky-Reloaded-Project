@@ -30,7 +30,7 @@
  *   { type: 'alert',   at, kind: 'Stale data' | 'Recovered', details, link }
  *   { type: 'refresh', at, version }   -> Maps tab re-imports the site's CSV feeds now
  */
-var SITE = 'https://kristiano55.github.io/Kacky-Reloaded-Project'; // keep in step with scripts/lib/site_url.mjs (a test checks)
+var SITE = 'https://kacky.pages.dev'; // keep in step with scripts/lib/site_url.mjs (a test checks)
 var VERSION_KEY = 'feedVersion';
 var MAX_ALERTS = 1000; // newest data rows kept on the Alerts tab
 var ALERTS = 'Alerts';
