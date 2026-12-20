@@ -42,8 +42,10 @@ export function channelBody(ch, { parentId, roleIds, guildId, community, parentO
   return { body, fellBack: type !== ch.type };
 }
 
-/** Swaps `<#key>` for real channel mentions; unknown keys become plain `#key`. */
-export const fillMentions = (text, chanIds) => text.replace(/<#([a-z_]+)>/g, (_, k) => (chanIds[k] ? `<#${chanIds[k]}>` : `#${k}`));
+/** Swaps `<#key>` / `<@&key>` for real channel / role mentions; unknown keys become plain text. */
+export const fillMentions = (text, chanIds, roleIds = {}) => text
+  .replace(/<#([a-z_]+)>/g, (_, k) => (chanIds[k] ? `<#${chanIds[k]}>` : `#${k}`))
+  .replace(/<@&([a-z_]+)>/g, (_, k) => (roleIds[k] ? `<@&${roleIds[k]}>` : `@${k}`));
 
 /** PUT body for Server Settings → Onboarding. */
 export function onboardingBody(ob, roleIds, chanIds) {
@@ -135,12 +137,12 @@ async function main() {
 
   // Welcome / rules / links posts (only into empty channels)
   console.log('Posts');
-  for (const [key, text] of Object.entries(POSTS)) {
+  for (const [key, msgs0] of Object.entries(POSTS)) {
     const id = chanIds[key];
     if (!id) continue;
     const msgs = created.has(key) || dry ? [] : await api('GET', `/channels/${id}/messages?limit=1`);
     if (msgs.length) { console.log(`  = #${key} already has messages`); continue; }
-    await step(`post in ${key}`, () => api('POST', `/channels/${id}/messages`, { content: fillMentions(text, chanIds), allowed_mentions: { parse: [] }, flags: 4 }));
+    for (const text of msgs0) await step(`post in ${key}`, () => api('POST', `/channels/${id}/messages`, { content: fillMentions(text, chanIds, roleIds), allowed_mentions: { parse: [] }, flags: 4 }));
     console.log(`  + #${key}`);
   }
 

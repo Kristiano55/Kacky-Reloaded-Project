@@ -28,10 +28,13 @@ test('blueprint: unique keys and names, valid Discord limits', () => {
 });
 
 test('blueprint: posts fit one message and mention real channels', () => {
-  for (const [k, text] of Object.entries(POSTS)) {
+  for (const [k, msgs] of Object.entries(POSTS)) {
     assert.ok(chanKeys.has(k), k);
-    assert.ok(text.length <= 2000, `${k} is ${text.length} chars`);
-    for (const [, ref] of text.matchAll(/<#([a-z_]+)>/g)) assert.ok(chanKeys.has(ref), `${k} → ${ref}`);
+    for (const text of msgs) {
+      assert.ok(text.length <= 1900, `${k} is ${text.length} chars`); // room for real ids
+      for (const [, ref] of text.matchAll(/<#([a-z_]+)>/g)) assert.ok(chanKeys.has(ref), `${k} → #${ref}`);
+      for (const [, ref] of text.matchAll(/<@&([a-z_]+)>/g)) assert.ok(roleKeys.has(ref), `${k} → @${ref}`);
+    }
   }
 });
 
@@ -51,19 +54,19 @@ test('onboarding: every option resolves to a role or channel', () => {
 });
 
 test('channelBody: forum without Community falls back to text, overwrites merge', () => {
-  const submit = channels.find((c) => c.key === 'submit');
+  const submit = channels.find((c) => c.key === 'wip');
   const off = channelBody(submit, { parentId: 'p', roleIds: {}, guildId: 'g', community: false });
   assert.equal(off.body.type, TYPE.text);
   assert.equal(off.fellBack, true);
   assert.equal(off.body.available_tags, undefined);
   const on = channelBody(submit, { parentId: 'p', roleIds: {}, guildId: 'g', community: true });
   assert.equal(on.body.type, TYPE.forum);
-  assert.equal(on.body.default_reaction_emoji.emoji_name, '🏁');
+  assert.equal(on.body.default_reaction_emoji.emoji_name, '🧠');
 
   const ow = overwrites([{ role: 'everyone', deny: P.VIEW }, { role: 'mod', allow: P.VIEW }, { role: 'everyone', allow: P.VIEW, deny: 0n }, { role: 'nope', allow: 1n }], { mod: 'm1' }, 'g');
   assert.deepEqual(ow, [{ id: 'g', type: 0, allow: String(P.VIEW), deny: '0' }, { id: 'm1', type: 0, allow: String(P.VIEW), deny: '0' }]);
 });
 
 test('fillMentions', () => {
-  assert.equal(fillMentions('see <#rules> and <#nope>', { rules: '42' }), 'see <#42> and #nope');
+  assert.equal(fillMentions('see <#rules> and <#nope>, <@&kat>', { rules: '42' }, { kat: '7' }), 'see <#42> and #nope, <@&7>');
 });

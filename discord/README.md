@@ -6,21 +6,19 @@ the empty server and the script fills it.
 
 ## Layout
 
+Modelled on the Kackiest Kacky TAS server, plus the site's automatic feeds.
+
 | Category | Channels |
 |---|---|
-| **Start here** | `#welcome` · `#rules` · `#announcements` (followable) · `#links` (all read-only, pre-written) |
-| **TAS feed** | `#new-tas` (site webhook posts every new TAS, followable from other servers) · `#records` |
-| **Submissions** | `#submit-your-tas` forum (tags KR1–KR7, Best TAS, Side attempt, Needs replay, staff-only Verified / On the site) · `#compilations` |
-| **TAS talk** | `#general` · `#routing` forum (one post per map) · `#tas-help` forum · `#clips` · `#off-topic` |
-| **Site** | `#site-feedback` forum (Bug, Idea, Wrong data, Fixed, Planned) · `#bot-commands` |
-| **Voice** | Lounge · TAS session |
-| **Staff** (hidden) | `#staff-chat` · `#verify-queue` · `#site-alerts` (stale-data webhook) · `#mod-log` |
+| **INFO** (read-only, pre-written) | `#welcome` · `#server-overview` · `#how-to-submit` · `#things-youre-looking-for` · `#milestones` · `#roles` · `#new-tas` (site webhook, followable) · `#kacky-reloaded-tas-movies` · `#other-videos` · `#start-inputs` |
+| **CHATS** | `#general` · `#work-in-progress` forum (one post per map, KR1–KR7 tags) · `#submit-your-tas` (one thread per run) · `#server-suggestions` forum |
+| **VOICE CHATS** | Lounge · KAT (Kacky All Together) |
+| **STAFF** (hidden) | `#staff-chat` · `#site-alerts` (stale-data webhook) · `#mod-log` |
 
-**Roles** (top to bottom): Admin, Moderator, TAS Verifier, Best TAS Holder (gold), TASer, Kacky Mapper,
-plus three self-pick ping roles: New TAS ping, Best TAS ping, Event ping. Edition colours match the site.
+**Roles**: Admin, Maintainer, then TAS-count tiers: Legend (50+), Master (25–49), Expert (10–24),
+Apprentice (5–9), Novice (1–4); Kacky Mapper; self-pick pings: New TAS ping, KAT, Episodes ping.
 
-**Onboarding** asks new members which pings they want and what brings them here (TASer / mapper / watcher),
-so they only see the channels that matter to them. TASer and Mapper roles are given by staff.
+**Onboarding** asks which pings members want and what brings them here, so they see the right channels.
 
 ## Setup (about 10 minutes)
 
