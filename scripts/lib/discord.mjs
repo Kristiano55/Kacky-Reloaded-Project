@@ -21,17 +21,17 @@ export function newRuns(before, after) {
   return out;
 }
 
-/** One embed for a run. `runs` = all runs on that map (for the rank), `wr` = { t } or undefined. */
+/** One embed for a run. `runs` = all runs on that map, `wr` = { t } or undefined.
+ *  Fields: runner(s), time, gap vs WR, and gap vs the previous best TAS (only when there was one). */
 export function runEmbed(map, run, runs, wr) {
   const rank = [...runs].sort((a, b) => a.t - b.t).findIndex((r) => r.id === run.id) + 1;
+  const prev = runs.filter((r) => r.id !== run.id).reduce((b, r) => (b && b.t <= r.t ? b : r), null);
   const fields = [
-    { name: 'Runner', value: escMd(run.by) || '?', inline: true },
+    { name: /,/.test(run.by || '') ? 'Runners' : 'Runner', value: escMd(run.by) || '?', inline: true },
     { name: 'Time', value: fmt(run.t), inline: true },
-    { name: 'Rank', value: rank === 1 ? '#1 (new best TAS)' : `#${rank}`, inline: true },
-    { name: 'Gap vs WR', value: wr?.t != null ? fmtGap(run.t - wr.t) : '—', inline: true },
-    { name: 'Category', value: escMd(run.cat) || '—', inline: true },
+    { name: 'Gap to WR', value: wr?.t != null ? fmtGap(run.t - wr.t) : '—', inline: true },
   ];
-  if (/^https?:\/\//i.test(run.video || '')) fields.push({ name: 'Video', value: run.video, inline: false });
+  if (prev) fields.push({ name: 'Gap to TAS', value: fmtGap(run.t - prev.t), inline: true });
   const e = {
     author: { name: rank === 1 ? 'New best TAS' : 'New TAS', url: SITE },
     title: `KR${map.ed} #${map.id}`,

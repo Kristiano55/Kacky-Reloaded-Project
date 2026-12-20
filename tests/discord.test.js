@@ -23,11 +23,12 @@ test('runEmbed: title, link, colour, rank, gap, video, large image', () => {
     SITE + '/thumbs/5.webp');
   assert.equal(runEmbed({ id: 5, ed: 1, author: 'a_b' }, r(1, 9000), [r(1, 9000)]).description, 'Map by a\\_b');
   const f = Object.fromEntries(e.fields.map((x) => [x.name, x.value]));
+  assert.deepEqual(Object.keys(f), ['Runner', 'Time', 'Gap to WR', 'Gap to TAS']);
   assert.equal(f.Time, '8.055');
-  assert.equal(f.Rank, '#1 (new best TAS)');
-  assert.equal(f['Gap vs WR'], '−0.380');
-  assert.equal(f.Video, 'https://youtu.be/x');
-  assert.equal(runEmbed(maps[0], r(1, 9000), [r(1, 9000), r(2, 8055)]).fields[2].value, '#2');
+  assert.equal(f['Gap to WR'], '−0.380');
+  assert.equal(f['Gap to TAS'], '−0.945');
+  const only = runEmbed(maps[0], r(1, 9000, { by: 'A, B' }), [r(1, 9000)]);
+  assert.deepEqual(only.fields.map((x) => x.name), ['Runners', 'Time', 'Gap to WR']);
 });
 
 test('escMd neutralises markdown and mentions', () => {
