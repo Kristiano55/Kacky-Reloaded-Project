@@ -4,7 +4,6 @@
 // Env: GITHUB_TOKEN, GITHUB_REPOSITORY, DISCORD_ALERT_WEBHOOK (else DISCORD_TAS_WEBHOOK, else no post),
 // SHEET_WEBHOOK (optional: logs the alert and the recovery on the sheet's Alerts tab).
 import { readFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { postWebhook } from './lib/discord.mjs';
 import { postSheet, alertEvent } from './lib/sheet.mjs';
@@ -14,15 +13,14 @@ import { SITE_URL } from './lib/site_url.mjs';
 /** What the main site serves now (its data/version.json), or null when it can't be read. */
 const liveVersion = (f) => f(`${SITE_URL}/data/version.json?t=${Date.now()}`, { signal: globalThis.AbortSignal.timeout(20_000) })
   .then((r) => (r.ok ? r.json() : null)).catch(() => null);
-/** main's newest commit in this checkout (stale.yml checks out main). */
-const headCommit = (env) => {
-  try { return { sha: env.GITHUB_SHA, at: execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim() }; } catch { return null; }
-};
+/** main's newest commit, asked from GitHub at check time. The checkout (GITHUB_SHA) can be older:
+ *  a dispatched run that sat queued for 20+ min once compared the live site against a stale sha. */
+const headCommit = (gh) => gh('/commits/main').then((c) => ({ sha: c.sha, at: c.commit.committer.date })).catch(() => null);
 
 // `live` / `head` (injectable for tests): the deployed site's version.json and main's newest commit.
 // Only read in Actions (GITHUB_SHA set); elsewhere the live-site check is skipped.
 export async function run({ env = process.env, fetch: f = globalThis.fetch, now = Date.now(), dataFile = 'data/updated.json', post = postWebhook, sheet = postSheet,
-  live = env.GITHUB_SHA ? () => liveVersion(f) : async () => null, head = () => headCommit(env) } = {}) {
+  live = env.GITHUB_SHA ? () => liveVersion(f) : async () => null, head } = {}) {
   const repo = env.GITHUB_REPOSITORY;
   if (!repo || !env.GITHUB_TOKEN) { console.log('stale: GITHUB_REPOSITORY / GITHUB_TOKEN not set, skipping'); return 'skip'; }
   const gh = async (path, method = 'GET', body) => {
@@ -51,7 +49,7 @@ export async function run({ env = process.env, fetch: f = globalThis.fetch, now 
   try { lastData = JSON.parse(await readFile(dataFile, 'utf8')).at; } catch { /* missing = stale */ }
 
   const { stale: dataStale, reasons } = staleness({ lastRefresh, lastData, now });
-  const lag = liveLag({ live: await live(), head: head(), now, site: SITE_URL });
+  const lag = liveLag({ live: await live(), head: await (head ? head() : headCommit(gh)), now, site: SITE_URL });
   if (lag) reasons.push(lag);
   const stale = dataStale || !!lag;
   const action = decide({ stale, openIssue });

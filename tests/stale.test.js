@@ -54,7 +54,7 @@ test('alertBody and issueBody: reasons, Actions link, no pings', () => {
 });
 
 // fake GitHub API: records calls, answers by path
-function fakeGh({ runs = [], jobs = {}, issues = [] }) {
+function fakeGh({ runs = [], jobs = {}, issues = [], commit = null }) {
   const calls = [];
   const f = async (url, opt) => {
     const path = url.replace(`https://api.github.com/repos/${repo}`, '');
@@ -66,6 +66,7 @@ function fakeGh({ runs = [], jobs = {}, issues = [] }) {
     if (path.startsWith('/issues?')) return ok(issues);
     if (path === '/labels') return { ok: false, status: 422 };
     if (path === '/issues') return ok({ number: 7 }, 201);
+    if (path === '/commits/main' && commit) return ok(commit);
     return ok({});
   };
   return { f, calls };
@@ -175,5 +176,22 @@ test('run: a live site stuck on an old commit opens an alert even when data is f
       live: async () => ({ sha: '11112222' }), head: () => ({ sha: 'abcdef1234', at: hAgo(2) }) });
     assert.equal(action, 'open');
     assert.match(JSON.stringify(posts[0]), /still serves commit 11112222/);
+  } finally { console.log = log; }
+});
+
+test('run: compares the live site with main as it is now, not the (maybe long-queued) checkout', async () => {
+  // 2026-12-20: a dispatched check sat queued 23 min; its GITHUB_SHA was older than what pages.dev served -> false alarm
+  const commit = { sha: 'ee41d5de5441', commit: { committer: { date: hAgo(0.2) } } };
+  const gh = fakeGh({ runs: [okRun(1, 1)], jobs: { 1: dataJob(1) }, commit });
+  const dir = await mkdtemp(join(tmpdir(), 'stale-'));
+  const dataFile = join(dir, 'updated.json');
+  await writeFile(dataFile, JSON.stringify({ at: hAgo(1) }));
+  const log = console.log;
+  console.log = () => {};
+  try {
+    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, GITHUB_SHA: 'a0dea951aaaa' }, fetch: gh.f, now, dataFile,
+      post: async () => {}, sheet: async () => {}, live: async () => ({ sha: 'ee41d5de' }) });
+    assert.equal(action, 'none');
+    assert.ok(gh.calls.includes('GET /commits/main'));
   } finally { console.log = log; }
 });
