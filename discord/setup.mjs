@@ -54,8 +54,8 @@ export function onboardingBody(ob, roleIds, chanIds) {
     enabled: true,
     mode: 0,
     default_channel_ids: ids(ob.defaults, chanIds),
-    prompts: ob.prompts.map((p) => ({
-      type: 0, title: p.title, single_select: false, required: false, in_onboarding: true,
+    prompts: ob.prompts.map((p, i) => ({
+      id: String(i + 1), type: 0, title: p.title, single_select: false, required: false, in_onboarding: true,
       options: p.options.map((o) => ({ title: o.title, description: '', emoji_name: o.emoji ?? null, role_ids: ids(o.roles, roleIds), channel_ids: ids(o.channels, chanIds) })),
     })),
   };
@@ -103,8 +103,8 @@ async function main() {
   }
   // Order: blueprint order, right under the bot's own highest role
   await step('role order', async () => {
-    const me = await api('GET', `/guilds/${gid}/members/@me`);
-    const pos = Object.fromEntries(existingRoles.map((x) => [x.id, x.position]));
+    const me = await api('GET', `/guilds/${gid}/members/${(await api('GET', '/users/@me')).id}`);
+    const pos = Object.fromEntries((await api('GET', `/guilds/${gid}/roles`)).map((x) => [x.id, x.position]));
     let top = Math.max(1, ...me.roles.map((id) => pos[id] ?? 1)) - 1;
     const order = ROLES.map((r) => roleIds[r.key]).filter(Boolean).map((id) => ({ id, position: Math.max(1, top--) }));
     if (order.length) await api('PATCH', `/guilds/${gid}/roles`, order);
