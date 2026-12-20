@@ -42,7 +42,7 @@ so they only see the channels that matter to them. TASer and Mapper roles are gi
 6. **Wire the site to it**: the script prints two webhook URLs once. Put them in GitHub → repo Settings →
    Secrets and variables → Actions as `DISCORD_TAS_WEBHOOK` (new TAS posts) and `DISCORD_ALERT_WEBHOOK`
    (stale-data alerts). Replacing the old `DISCORD_TAS_WEBHOOK` moves the TAS feed to this server.
-   Test it with the *Discord test* workflow in the Actions tab.
+   Test it with the *Discord test post* workflow in the Actions tab.
 7. **Remove the setup bot** (right-click → Kick) and reset its token. It's only needed for setup.
 
 ## By hand afterwards
