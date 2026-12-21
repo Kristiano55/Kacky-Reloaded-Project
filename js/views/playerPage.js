@@ -1,31 +1,73 @@
-// Player profile (dialog): best TASes, time saved, cuts, per-edition bars, every run, videos, human WRs.
+// Player profile (dialog, wide): banner of their best maps, best TASes, time saved, cuts, per-edition bars,
+// every run (filter by edition, sort), videos, human WRs.
 import { esc, fmt, fmtGap, score, slug } from '../format.js';
-import { playerSummary, runnersOf, credit } from '../model.js';
+import { playerSummary, runnersOf, credit, EDITIONS } from '../model.js';
 import { $, store, edColor, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
 import { tags, videoGrid, copyButton, pageButtons, meter, icon } from '../html.js';
 
 const plural = (n, word, many = word + 's') => `${n} ${n === 1 ? word : many}`;
+const gapOf = (x) => (x.m.wr ? x.r.t - x.m.wr.t : null);
+
+// the runs table's edition filter and sort; reset when another player's page opens
+const view = { name: null, ed: 0, sort: 'id' };
+const SORTS = {
+  id: ['Map #', (a, b) => a.m.id - b.m.id],
+  gain: ['Biggest gain vs WR', (a, b) => (gapOf(a) ?? 1e12) - (gapOf(b) ?? 1e12)],
+  rank: ['Rank', (a, b) => a.rank - b.rank || a.m.id - b.m.id],
+  time: ['Shortest time', (a, b) => a.r.t - b.r.t],
+};
+
+const runRow = (x) => {
+  const g = gapOf(x);
+  return `<tr class="click" data-action="map" data-id="${x.m.id}" style="--c:${edColor(x.m.ed)}"><td class="pr-map"><b style="color:${edColor(x.m.ed)}">KR${x.m.ed}</b> #${x.m.id}</td>
+    <td class="mono">${fmt(x.r.t)}</td><td class="mono">${x.rank === 1 ? '<span class="tag r-great">#1</span>' : '#' + x.rank}</td>
+    <td class="mono ${g < 0 ? 'neg' : 'pos'}">${g == null ? '—' : fmtGap(g)}</td><td>${tags(x.m, 'margin:0')}</td></tr>`;
+};
+
+function runsSection(runs) {
+  const count = (e) => runs.filter((x) => x.m.ed === e).length;
+  const eds = EDITIONS.filter(count);
+  if (view.ed && !eds.includes(view.ed)) view.ed = 0;
+  const shown = runs.filter((x) => !view.ed || x.m.ed === view.ed).sort(SORTS[view.sort][1]);
+  const chip = (e, label, n) => `<button class="chip ${view.ed === e ? 'on' : ''}" aria-pressed="${view.ed === e}" data-action="pfed" data-ed="${e}" style="--c:${edColor(e)}">${label} <small>${n}</small></button>`;
+  return `<div class="pr-bar"><h3>TAS runs</h3>
+      <div class="parts pr-eds" role="group" aria-label="Edition">${chip(0, 'All', runs.length)}${eds.map((e) => chip(e, 'KR' + e, count(e))).join('')}</div>
+      <select id="pf-sort" aria-label="Sort runs">${Object.entries(SORTS).map(([k, [label]]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+    <div class="tw" tabindex="0"><table><tr><th>Map</th><th>Time</th><th>Rank</th><th>vs WR</th><td></td></tr>${shown.map(runRow).join('')}</table></div>`;
+}
+
+function drawRuns(runs) {
+  const box = $('#pf-runs');
+  if (!box) return;
+  box.innerHTML = runsSection(runs);
+  $('#pf-sort').addEventListener('change', (e) => { view.sort = e.target.value; drawRuns(runs); });
+}
+
+/** Edition filter for the runs table (data-action="pfed", wired in main.js). */
+export function pickEdition(ed) {
+  view.ed = view.ed === ed ? 0 : ed;
+  drawRuns(playerSummary(store.maps, view.name).runs);
+}
 
 export function showPlayerPage(name) {
   const { runs, tops, credit: best, wrs, saved, perEdition } = playerSummary(store.maps, name);
+  if (view.name !== name) Object.assign(view, { name, ed: 0, sort: 'id' });
   const cuts = (k) => credit(tops.filter((x) => x.m.cut === k).reduce((s, x) => s + x.share, 0));
   const maxEd = Math.max(1, ...perEdition.map((x) => x.n));
+  const main = [...perEdition].sort((a, b) => b.n - a.n)[0]?.e || 0; // their busiest edition colours the page
   const videos = store.videos.filter((x) => x.runner && runnersOf(x.runner).some((n) => n.toLowerCase() === name.toLowerCase()));
-
-  const runRow = (x) => {
-    const g = x.m.wr ? x.r.t - x.m.wr.t : null;
-    return `<tr class="click" data-action="map" data-id="${x.m.id}"><td><b style="color:${edColor(x.m.ed)}">KR${x.m.ed}</b> #${x.m.id}</td>
-      <td class="mono">${fmt(x.r.t)}</td><td class="mono">${x.rank === 1 ? '<span class="tag r-great">#1</span>' : '#' + x.rank}</td>
-      <td class="mono ${g < 0 ? 'neg' : 'pos'}">${g == null ? '—' : fmtGap(g)}</td><td>${tags(x.m, 'margin:0')}</td></tr>`;
-  };
+  // banner: thumbnails of their biggest timesaves
+  const strip = [...tops].sort((a, b) => (gapOf(a) ?? 0) - (gapOf(b) ?? 0)).map((x) => x.m).filter((m) => m.ts || m.thumb).slice(0, 5);
+  const bg = strip.map((m) => `<i style="background-image:url('${esc(m.ts ? `thumbs/${m.id}.webp` : m.thumb)}')"></i>`).join('');
 
   $('#m-body').innerHTML = `
-  <div class="m-head phead">
+  <div class="m-head phead" style="--c:${edColor(main)}">
+    <div class="pbanner" aria-hidden="true">${bg}</div>
     ${pageButtons(canGoBack())}
     <div class="t"><div class="avatar">${esc(name.slice(0, 1).toUpperCase())}</div>
-      <h2><span id="page-title">${esc(name)}</span> ${copyButton(`${SITE}/p/${slug(name)}.html`, `${icon('link')} Copy link`, { style: 'vertical-align:middle;font-style:normal' })}</h2>
-      <p>${best === 1 ? '1 best TAS' : `${credit(best)} best TASes`} · ${plural(runs.length, 'run')} uploaded${wrs.length ? ` · holds ${plural(wrs.length, 'human WR')}` : ''}</p></div>
+      <div><h2><span id="page-title">${esc(name)}</span> ${copyButton(`${SITE}/p/${slug(name)}.html`, `${icon('link')} Copy link`, { style: 'vertical-align:middle;font-style:normal' })}</h2>
+      <p>${best === 1 ? '1 best TAS' : `${credit(best)} best TASes`} · ${plural(runs.length, 'run')} uploaded${wrs.length ? ` · holds ${plural(wrs.length, 'human WR')}` : ''}</p></div></div>
   </div>
   <div class="m-sec"><div class="pstats">
     <div class="box"><div class="l">Best TASes</div><div class="big">${credit(best)}</div></div>
@@ -35,11 +77,13 @@ export function showPlayerPage(name) {
   </div>
   <div class="tags" style="margin-top:12px"><span class="tag cut-normal">${cuts('Normal cut')} Normal cuts</span><span class="tag cut-uber">${cuts('Uber')} Ubers</span><span class="tag cut-noseboost">${cuts('Noseboost')} Noseboosts</span></div>
   </div>
-  ${perEdition.length ? `<div class="m-sec"><h3>By edition</h3>${perEdition.map((x) => `<div class="edbar"><b style="color:${edColor(x.e)}">KR${x.e}</b><div style="--c:${edColor(x.e)}">${meter(x.n / maxEd, `TAS runs in KR${x.e}`, { text: `${credit(x.n)} best TASes` })}</div><span class="mono">${credit(x.n)}</span></div>`).join('')}</div>` : ''}
-  <div class="m-sec"><h3>TAS runs</h3>${runs.length ? `<div class="tw" tabindex="0"><table><tr><th>Map</th><th>Time</th><th>Rank</th><th>vs WR</th><td></td></tr>${runs.map(runRow).join('')}</table></div>` : '<p class="muted">No TAS runs.</p>'}</div>
-  ${videos.length ? `<div class="m-sec"><h3>Videos</h3>${videoGrid(videos, 'vgrid one')}</div>` : ''}
+  ${perEdition.length ? `<div class="m-sec"><h3>By edition</h3>${perEdition.map((x) => `<button class="edbar" data-action="pfed" data-ed="${x.e}" title="Show KR${x.e} runs"><b style="color:${edColor(x.e)}">KR${x.e}</b><div style="--c:${edColor(x.e)}">${meter(x.n / maxEd, `TAS runs in KR${x.e}`, { text: `${credit(x.n)} best TASes` })}</div><span class="mono">${credit(x.n)}</span></button>`).join('')}</div>` : ''}
+  <div class="m-sec" id="pf-runs">${runs.length ? '' : '<h3>TAS runs</h3><p class="muted">No TAS runs.</p>'}</div>
+  ${videos.length ? `<div class="m-sec"><h3>Videos</h3>${videoGrid(videos, 'vgrid')}</div>` : ''}
   ${wrs.length ? `<div class="m-sec"><h3>Human world records</h3><div class="links">${wrs.map((m) => `<button class="btn" data-action="map" data-id="${m.id}">KR${m.ed} #${m.id} · ${fmt(m.wr.t)}</button>`).join('')}</div></div>` : ''}`;
+  if (runs.length) drawRuns(runs);
   const dlg = $('#modal');
+  dlg.classList.add('wide');
   if (!dlg.open) dlg.showModal();
   $('#m-body').scrollTop = 0;
 }

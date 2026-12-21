@@ -43,6 +43,7 @@ export function showMapPage(id) {
 
 async function refreshLive(m, id) {
   const dlg = $('#modal');
+  dlg.classList.remove('wide'); // profiles use the wide layout
   draw(m);
   if (!dlg.open) dlg.showModal();
   $('#m-body').scrollTop = 0;
