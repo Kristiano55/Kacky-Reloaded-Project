@@ -30,7 +30,7 @@ const rules = {
 export default [
   { ignores: ['_site/**', '.wrangler/**', 'm/**', 'p/**', 'data/**', 'tools/**', 'thumbs/**', '**/*.min.js', 'node_modules/**'] },
   { files: ['js/**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: browser }, rules },
-  { files: ['functions/**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...serviceworker, HTMLRewriter: 'readonly', Headers: 'readonly' } }, rules },
+  { files: ['functions/**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...serviceworker, HTMLRewriter: 'readonly', Headers: 'readonly', AbortSignal: 'readonly' } }, rules },
   { files: ['sw.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: serviceworker }, rules },
   { files: ['scripts/**/*.mjs', 'worker/**/*.mjs', 'tests/**/*.js', 'tests/**/*.mjs', 'eslint.config.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: node }, rules },
   // tests feed javascript: links on purpose, to check they are rejected
