@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, credit, savedPct, savedSum, topBySaved } from '../js/model.js';
+import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, credit, savedPct, savedSum, topBySaved, neighbours } from '../js/model.js';
 import { videoLinks } from '../scripts/lib/tmtas.mjs';
 
 const raw = {
@@ -144,4 +144,12 @@ test('collab TAS credit is split between its runners', () => {
   assert.ok(!board.some((r) => r.n.includes(',')));
   assert.equal(credit(0.5), '0.5');
   assert.equal(credit(3), '3');
+});
+
+test('neighbours: maps before and after an id, null at the ends or when missing', () => {
+  const list = [{ id: 3 }, { id: 7 }, { id: 9 }];
+  assert.deepEqual(neighbours(list, 7), { prev: { id: 3 }, next: { id: 9 } });
+  assert.deepEqual(neighbours(list, 3), { prev: null, next: { id: 7 } });
+  assert.deepEqual(neighbours(list, 9), { prev: { id: 7 }, next: null });
+  assert.deepEqual(neighbours(list, 5), { prev: null, next: null });
 });

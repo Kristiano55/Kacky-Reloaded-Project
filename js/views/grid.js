@@ -2,7 +2,7 @@
 import { esc, fmt, fmtGap } from '../format.js';
 import { filterMaps } from '../model.js';
 import { $, store, state, edColor } from '../store.js';
-import { tags } from '../html.js';
+import { tags, icon } from '../html.js';
 
 /** Small 640×180 WebP made by the data job when available; the 1024×1024 original otherwise. */
 const thumbUrl = (m) => (m.ts ? `thumbs/${m.id}.webp` : m.thumb);
@@ -34,9 +34,20 @@ function cardHtml(m) {
 }
 
 let drawn = null; // the HTML currently in #grid
+/** Count line above the grid: how many maps match, clear filters, random map. */
+function renderHead(list) {
+  const pool = state.ed ? store.maps.filter((m) => m.ed === state.ed) : store.maps;
+  const narrowed = state.q || state.filter !== 'all';
+  const html = `<span class="muted" role="status">${list.length === pool.length ? `${pool.length} maps` : `${list.length} of ${pool.length} maps`}</span>
+    ${narrowed ? '<button class="btn" data-action="clear">Clear filters</button>' : ''}
+    ${list.length ? `<button class="btn gh-rand" data-action="random" title="Open a random map from this list. Tip: filter on “No TAS yet” to find one to TAS.">${icon('shuffle')} Random map</button>` : ''}`;
+  if ($('#gridHead').innerHTML !== html) $('#gridHead').innerHTML = html;
+}
+
 export function renderGrid() {
   const list = filterMaps(store.maps, state);
   $('#empty').hidden = list.length > 0;
+  if (store.maps.length) renderHead(list);
   const html = list.map(cardHtml).join('');
   if (html === drawn) return; // same cards in the same order: keep the DOM (and loaded thumbnails)
   drawn = html;

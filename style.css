@@ -95,6 +95,11 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 .m-head p{margin:4px 0 0;color:var(--mut)}
 .x{position:absolute;right:16px;top:16px;z-index:3;background:rgba(0,0,0,.55);border:1px solid var(--line2);color:var(--tx);border-radius:10px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer;transition:border-color .15s}
 .x:hover{border-color:var(--acc)}
+.mnav{position:absolute;right:60px;top:16px;z-index:3;display:flex;gap:6px}
+.mnav .x{position:static}
+.x:disabled{opacity:.35;cursor:default;border-color:var(--line2)}
+.gh{display:flex;align-items:center;gap:10px;margin:0 0 14px;min-height:32px}
+.gh-rand{margin-left:auto}
 .m-sec{padding:20px 24px}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
@@ -217,7 +222,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:#151927}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 .lt-item:focus-visible,.card:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .chip:focus-visible{outline-offset:1px}
-.back{position:absolute;right:60px;top:16px;z-index:3;display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);border:1px solid var(--line2);color:var(--tx);border-radius:10px;height:36px;padding:0 12px 0 8px;font:500 13px Inter,system-ui,sans-serif;cursor:pointer;transition:border-color .15s}
+.back{position:absolute;left:16px;top:16px;z-index:3;display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);border:1px solid var(--line2);color:var(--tx);border-radius:10px;height:36px;padding:0 12px 0 8px;font:500 13px Inter,system-ui,sans-serif;cursor:pointer;transition:border-color .15s}
 .back:hover{border-color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
@@ -249,6 +254,7 @@ button.pg{font:inherit;color:inherit;text-align:left;width:100%}
 /* finger-sized targets on touch screens (WCAG 2.5.5) */
 @media (pointer:coarse){
   .chip,.x,.back{min-height:44px;min-width:44px}
+  .mnav{right:68px}
   input,select{min-height:44px;font-size:16px} /* 16px stops iOS zooming on focus */
 }
 @media (max-width:560px){
@@ -273,3 +279,4 @@ button.pg{font:inherit;color:inherit;text-align:left;width:100%}
 @keyframes live-in{from{opacity:0;transform:translate(-50%,8px)}}
 main{min-height:100vh} /* footer stays below the fold while maps load: no layout shift */
 .foot a{text-decoration:underline} /* links in text need more than colour */
+p.muted a{text-decoration:underline} /* links inside a sentence need more than colour (WCAG 1.4.1) */

@@ -10,9 +10,9 @@
 //   live.js     open tabs pick up new data/site.json builds
 //
 // All clicks go through one handler below, keyed on data-action / data-player attributes.
-import { buildMaps, allVideos } from './model.js';
+import { buildMaps, allVideos, filterMaps } from './model.js';
 import { $, state, store, REDUCED_MOTION } from './store.js';
-import { readUrl, writeUrl, routePage, registerPages, openMap, openPlayer, onPageClosed } from './router.js';
+import { readUrl, writeUrl, routePage, registerPages, openMap, openPlayer, onPageClosed, swapMap, pageInUrl } from './router.js';
 import { renderHeader, renderHeroStats, markChips } from './views/overview.js';
 import { renderGrid } from './views/grid.js';
 import { renderLatest, selectLatest } from './views/latest.js';
@@ -44,6 +44,7 @@ export function render() {
   $('#statsView').hidden = view !== 'stats';
   $('#videosView').hidden = view !== 'videos';
   $('#grid').hidden = view !== 'maps';
+  $('#gridHead').hidden = view !== 'maps';
   $('#latest').hidden = view !== 'maps';
   $('#progress').hidden = view !== 'maps'; // edition cards belong to the Maps view
   $('.tools').style.visibility = view === 'maps' ? '' : 'hidden';
@@ -75,6 +76,12 @@ const actions = {
   copy: (el) => Promise.resolve().then(() => navigator.clipboard.writeText(el.dataset.text))
     .then(() => flash(el), () => flash(el, 'Copy failed')),
   top: (el) => { state.top = el.dataset.cut === '*' ? null : el.dataset.cut; renderStats(); },
+  step: (el) => swapMap(+el.dataset.id),
+  random: () => {
+    const list = filterMaps(store.maps, state);
+    if (list.length) openMap(list[Math.floor(Math.random() * list.length)].id);
+  },
+  clear: () => { $('#q').value = ''; $('#filter').value = 'all'; update({ q: '', filter: 'all' }); },
   close: () => $('#modal').close(),
   back: () => history.back(),
 };
@@ -105,6 +112,14 @@ function wireControls() {
     e.preventDefault();
     if (state.view !== 'maps') update({ view: 'maps' });
     $('#q').focus(); $('#q').select();
+  });
+  // ← / → step through maps (in the grid's order) while a map page is open
+  document.addEventListener('keydown', (e) => {
+    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (!$('#modal').open || pageInUrl().map == null) return;
+    if (e.target.closest?.('input, select, textarea, [contenteditable="true"]')) return;
+    const btn = $(`#m-body [data-action="step"][data-dir="${e.key === 'ArrowLeft' ? 'prev' : 'next'}"]`);
+    if (btn) { e.preventDefault(); swapMap(+btn.dataset.id); }
   });
   $('#q').addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.target.value = ''; update({ q: '' }); }

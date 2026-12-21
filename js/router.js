@@ -71,6 +71,8 @@ function push(url) {
   if (location.pathname + location.search + location.hash !== url) { history.pushState({ page: true }, '', url); pushed++; depth++; }
 }
 export function openMap(id) { push(viewQuery({ map: id })); pages.map(id); }
+/** Step to another map from an open map page: replaces the URL, so Back still closes the page. */
+export function swapMap(id) { history.replaceState(history.state, '', viewQuery({ map: id })); pages.map(id); }
 export function openPlayer(name) { push(viewQuery({ player: name })); pages.player(name); }
 
 window.addEventListener('popstate', () => {

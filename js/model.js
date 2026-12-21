@@ -49,6 +49,13 @@ export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id' }
   return list.sort(order);
 }
 
+/** The maps before and after `id` in `list` (the grid's current order); null at either end. */
+export function neighbours(list, id) {
+  const i = list.findIndex((m) => m.id === id);
+  if (i < 0) return { prev: null, next: null };
+  return { prev: list[i - 1] ?? null, next: list[i + 1] ?? null };
+}
+
 /** The clip for a run: a video added while that exact time was the map's best,
  *  else the video the runner attached to the run on TMTAS Exchange. */
 export function clipFor(m, r, videos) {

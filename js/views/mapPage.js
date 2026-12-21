@@ -1,8 +1,8 @@
 // The map page (dialog): WR vs best TAS, every TAS run with its inputs, videos, downloads.
 import { esc, fmt, fmtGap } from '../format.js';
-import { $, store, mapById, edColor, TMTAS, SITE } from '../store.js';
+import { $, store, state, mapById, edColor, TMTAS, SITE } from '../store.js';
 import { canGoBack, pageInUrl } from '../router.js';
-import { replayUrl } from '../model.js';
+import { replayUrl, filterMaps, neighbours } from '../model.js';
 import { playerLink, tags, videoGrid, copyButton, pageButtons, icon } from '../html.js';
 
 /** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 30-minute data refresh).
@@ -74,13 +74,24 @@ function downloadButtons(m) {
   return '';
 }
 
+/** Previous / next map buttons, in the grid's current order (all maps by number when this one is filtered out). */
+function stepButtons(m) {
+  let list = filterMaps(store.maps, state);
+  if (!list.some((x) => x.id === m.id)) list = filterMaps(store.maps);
+  const { prev, next } = neighbours(list, m.id);
+  const b = (x, dir) => x
+    ? `<button class="x" data-action="step" data-dir="${dir}" data-id="${x.id}" aria-label="${dir === 'prev' ? 'Previous' : 'Next'} map: KR${x.ed} #${x.id}" title="${dir === 'prev' ? '←' : '→'} KR${x.ed} #${x.id}">${icon(dir === 'prev' ? 'back' : 'next')}</button>`
+    : `<button class="x" disabled aria-label="${dir === 'prev' ? 'No previous map' : 'No next map'}">${icon(dir === 'prev' ? 'back' : 'next')}</button>`;
+  return `<div class="mnav">${b(prev, 'prev')}${b(next, 'next')}</div>`;
+}
+
 function draw(m, live = false) {
   const img = m.ts ? `thumbs/${m.id}.webp` : m.thumb;
   const head = img ? `background-image:url('${esc(img)}')` : 'background-image:linear-gradient(135deg,#18202e,#0a0c12)';
   const videos = store.videos.filter((x) => x.map === m.id);
   $('#m-body').innerHTML = `
   <div class="m-head" style="${head};--c:${edColor(m.ed)}">
-    ${pageButtons(canGoBack())}
+    ${pageButtons(canGoBack())}${stepButtons(m)}
     <div class="t"><h2 id="page-title"><small>KR${m.ed}</small>#${m.id}</h2><p>by ${esc(m.author)} · author time ${fmt(m.at)}</p></div>
   </div>
   <div class="m-sec">
