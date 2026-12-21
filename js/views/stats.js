@@ -40,7 +40,7 @@ export function renderStats() {
     <div class="panel"><h2>Ratings</h2><div class="tw" tabindex="0"><table><tr><th>Edition</th>${RATINGS.map((r) => `<th>${r}</th>`).join('')}<th>Unrated</th><th>Score</th></tr>
     ${groups.map(ratingRow).join('')}</table></div><p class="note">Score: Great 100 · Good 75 · Okay 50 · Meh 25, averaged over rated TASes.</p></div>
     ${main ? topPanel() : `<div class="panel"><h2>Biggest timesaves</h2><div class="tw" tabindex="0"><table><tr><th>Map</th><th>WR</th><th>TAS</th><th>Saved</th></tr>
-    ${biggest.length ? biggest.map((m) => `<tr class="click" data-action="map" data-id="${m.id}"><td><b style="color:${edColor(m.ed)}">KR${m.ed}</b> #${m.id}</td><td class="mono">${fmt(m.wr.t)}</td><td class="mono" style="color:var(--acc2)">${fmt(m.best.t)}</td><td class="mono neg">${fmtGap(m.gap)}</td></tr>`).join('')
+    ${biggest.length ? biggest.map((m) => `<tr class="click" data-action="map" data-id="${m.id}"><td>${mapLabel(m)}</td><td class="mono">${fmt(m.wr.t)}</td><td class="mono" style="color:var(--acc2)">${fmt(m.best.t)}</td><td class="mono neg">${fmtGap(m.gap)}</td></tr>`).join('')
       : '<tr><td colspan="4" class="muted">No TAS faster than the WR yet.</td></tr>'}</table></div></div>`}
   </div>
   ${main ? categoryPanel() : ''}

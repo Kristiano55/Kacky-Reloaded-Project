@@ -7,8 +7,8 @@ export const edColor = (e) => ED_COL[e] || 'var(--acc)';
 /** What the visitor is looking at; mirrored in the URL (?ed=&view=&f=&sort=&q=). */
 export const state = { ed: 0, q: '', filter: 'all', sort: 'id', view: 'maps' };
 
-/** Loaded data. `maps` comes from model.buildMaps(). */
-export const store = { maps: [], videos: [], dates: {}, updated: null };
+/** Loaded data. `maps` comes from model.buildMaps(); `version` is site.json's own hash (data/version.json `s`). */
+export const store = { maps: [], videos: [], dates: {}, updated: null, version: null };
 
 export const $ = (s) => document.querySelector(s);
 export const mapById = (id) => store.maps.find((m) => m.id === id);

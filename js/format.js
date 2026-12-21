@@ -3,9 +3,10 @@
 /** Rating → points for the average score. */
 export const SCORE = { Great: 100, Good: 75, Okay: 50, Meh: 25 };
 
-/** 8055 → "8.055", 62005 → "1:02.005", null → "—" */
+/** 8055 → "8.055", 62005 → "1:02.005", null → "—". Rounds: a collab's share of a time can end in half a millisecond. */
 export function fmt(ms) {
   if (ms == null) return '—';
+  ms = Math.round(ms);
   const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, r = ms % 1000;
   return (m ? `${m}:${String(s).padStart(2, '0')}` : `${s}`) + '.' + String(r).padStart(3, '0');
 }

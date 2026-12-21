@@ -8,6 +8,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
 :root{
+  color-scheme:dark; /* dark scrollbars and form controls */
   --bg:#07080c; --bg2:#0d0f16; --card:#11141d; --line:#1e2331; --line2:#2a3144;
   --tx:#e9ecf4; --mut:#8a93a8; --dim:#7a849a;
   --acc:#c6ff3d; --acc2:#35e0ff; --red:#ff4d6d; --gold:#ffc83d;
@@ -15,7 +16,8 @@
   --mono:'JetBrains Mono',ui-monospace,monospace; --disp:'Chakra Petch',sans-serif;
 }
 *{box-sizing:border-box}
-html{background:var(--bg)}
+html{background:var(--bg);scrollbar-color:var(--line2) var(--bg)}
+.m-in{scrollbar-color:var(--line2) var(--bg2)}
 body{margin:0;color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif;
   background:var(--bg);min-height:100vh}
 a{color:var(--acc2);text-decoration:none} a:hover{text-decoration:underline}
@@ -324,3 +326,26 @@ p.muted a{text-decoration:underline} /* links inside a sentence need more than c
 .sg-av{background:var(--acc);color:#07080c}
 .sg-ed{background:#0b0d13;border:1px solid var(--line2);color:var(--c);font-size:12px}
 .sg-kind{font:500 10px var(--mono);color:var(--dim);text-transform:uppercase}
+
+/* map cards are <button>s, so their parts are <span>s: give them their block layout back */
+.card .thumb,.card .cb,.card .au,.card .delta,.card .num{display:block}
+.card .num small{margin-right:0}
+/* map page runs table: fits a phone without sideways scrolling */
+.run-acts{text-align:right;white-space:nowrap}
+@media (max-width:560px){
+  .hide-sm,.run-acts .lbl{display:none}
+  .run-acts .btn{padding-left:8px;padding-right:8px}
+}
+/* click-to-play video cover (js/html.js videoPlayer) */
+.vfacade{position:relative;width:100%;height:100%;margin:0;padding:0;border:0;cursor:pointer;display:grid;place-items:center;background:var(--bg2);color:var(--tx);overflow:hidden}
+.vf-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85;transition:opacity .15s}
+.vf-site{position:absolute;left:14px;bottom:12px;font:600 13px var(--disp);color:var(--mut)}
+.vf-btn{position:relative;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:rgba(7,8,12,.8);border:2px solid var(--acc);color:var(--acc);transition:background .15s,color .15s}
+.vf-btn .ico{width:24px;height:24px}
+.vfacade:hover .vf-thumb{opacity:1}
+.vfacade:hover .vf-btn{background:var(--acc);color:#07080c}
+.vfacade:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+/* links that can't be embedded: a slim row, but still a 16:9 tile in a multi-column grid so rows line up */
+.vmedia.novid{aspect-ratio:auto;padding:12px;background:var(--bg2)}
+.vgrid:not(.one) .vmedia.novid{aspect-ratio:16/9}
+.vmedia.novid .vlink{max-width:100%;padding:10px 14px;border:1px solid var(--line2);border-radius:10px;color:var(--tx)}

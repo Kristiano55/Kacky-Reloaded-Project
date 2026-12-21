@@ -1,10 +1,10 @@
 // Player profile (dialog, wide): banner of their best maps, best TASes, time saved, cuts, per-edition bars,
 // every run (filter by edition, sort), videos, human WRs.
 import { esc, fmt, fmtGap, score, slug } from '../format.js';
-import { playerSummary, runnersOf, credit, EDITIONS } from '../model.js';
+import { playerSummary, runnersOf, credit, canonicalName, EDITIONS } from '../model.js';
 import { $, store, edColor, SITE } from '../store.js';
 import { canGoBack } from '../router.js';
-import { tags, videoGrid, copyButton, pageButtons, meter, icon } from '../html.js';
+import { tags, mapLabel, videoGrid, copyButton, pageButtons, meter, icon, keepFocus } from '../html.js';
 
 const plural = (n, word, many = word + 's') => `${n} ${n === 1 ? word : many}`;
 const gapOf = (x) => (x.m.wr ? x.r.t - x.m.wr.t : null);
@@ -24,7 +24,7 @@ const sorted = (list) => {
 
 const runRow = (x) => {
   const g = gapOf(x);
-  return `<tr class="click" data-action="map" data-id="${x.m.id}" style="--c:${edColor(x.m.ed)}"><td class="pr-map"><b style="color:${edColor(x.m.ed)}">KR${x.m.ed}</b> #${x.m.id}</td>
+  return `<tr class="click" data-action="map" data-id="${x.m.id}" style="--c:${edColor(x.m.ed)}"><td class="pr-map">${mapLabel(x.m)}</td>
     <td class="mono">${fmt(x.r.t)}</td>
     <td class="mono ${g < 0 ? 'neg' : 'pos'}">${g == null ? '—' : fmtGap(g)}</td><td>${tags(x.m, 'margin:0')}</td></tr>`;
 };
@@ -54,7 +54,7 @@ function runsSection(runs) {
 function drawRuns(runs) {
   const box = $('#pf-runs');
   if (!box) return;
-  box.innerHTML = runsSection(runs);
+  keepFocus(box, () => { box.innerHTML = runsSection(runs); });
   box.querySelector('.older')?.addEventListener('toggle', (e) => { view.oldOpen = e.target.open; });
 }
 
@@ -71,7 +71,20 @@ export function pickEdition(ed) {
   drawRuns(playerSummary(store.maps, view.name).runs);
 }
 
-export function showPlayerPage(name) {
+export function showPlayerPage(asked) {
+  const dlg = $('#modal'), body = $('#m-body');
+  const name = canonicalName(store.maps, asked, store.videos);
+  const show = (html) => {
+    keepFocus(body, () => { body.innerHTML = html; }, '[data-action="close"]');
+    dlg.classList.toggle('wide', name != null);
+    if (!dlg.open) dlg.showModal();
+    body.scrollTop = 0;
+  };
+  if (name == null) {
+    show(`<div class="m-head phead">${pageButtons(canGoBack())}<div class="t"><div><h2 id="page-title">No player named ${esc(asked)}</h2>
+      <p>Nobody with that name has a TAS run or a human WR here.</p></div></div></div>`);
+    return;
+  }
   const { runs, tops, credit: best, wrs, saved, perEdition } = playerSummary(store.maps, name);
   if (view.name !== name) Object.assign(view, { name, ed: 0, sort: 'id', desc: false, oldOpen: false });
   const cuts = (k) => credit(tops.filter((x) => x.m.cut === k).reduce((s, x) => s + x.share, 0));
@@ -82,7 +95,7 @@ export function showPlayerPage(name) {
   const strip = [...tops].sort((a, b) => (gapOf(a) ?? 0) - (gapOf(b) ?? 0)).map((x) => x.m).filter((m) => m.ts || m.thumb).slice(0, 5);
   const bg = strip.map((m) => `<i style="background-image:url('${esc(m.ts ? `thumbs/${m.id}.webp` : m.thumb)}')"></i>`).join('');
 
-  $('#m-body').innerHTML = `
+  show(`
   <div class="m-head phead" style="--c:${edColor(main)}">
     <div class="pbanner" aria-hidden="true">${bg}</div>
     ${pageButtons(canGoBack())}
@@ -101,10 +114,6 @@ export function showPlayerPage(name) {
   ${perEdition.length ? `<div class="m-sec"><h3>By edition</h3>${perEdition.map((x) => `<button class="edbar" data-action="pfed" data-ed="${x.e}" title="Show KR${x.e} runs"><b style="color:${edColor(x.e)}">KR${x.e}</b><div style="--c:${edColor(x.e)}">${meter(x.n / maxEd, `TAS runs in KR${x.e}`, { text: `${credit(x.n)} best TASes` })}</div><span class="mono">${credit(x.n)}</span></button>`).join('')}</div>` : ''}
   <div class="m-sec" id="pf-runs">${runs.length ? '' : '<h3>Best TASes</h3><p class="muted">No TAS runs.</p>'}</div>
   ${videos.length ? `<div class="m-sec"><h3>Videos</h3>${videoGrid(videos, 'vgrid')}</div>` : ''}
-  ${wrs.length ? `<div class="m-sec"><h3>Human world records</h3><div class="links">${wrs.map((m) => `<button class="btn" data-action="map" data-id="${m.id}">KR${m.ed} #${m.id} · ${fmt(m.wr.t)}</button>`).join('')}</div></div>` : ''}`;
+  ${wrs.length ? `<div class="m-sec"><h3>Human world records</h3><div class="links">${wrs.map((m) => `<button class="btn" data-action="map" data-id="${m.id}">KR${m.ed} #${m.id} · ${fmt(m.wr.t)}</button>`).join('')}</div></div>` : ''}`);
   if (runs.length) drawRuns(runs);
-  const dlg = $('#modal');
-  dlg.classList.add('wide');
-  if (!dlg.open) dlg.showModal();
-  $('#m-body').scrollTop = 0;
 }

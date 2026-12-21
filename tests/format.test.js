@@ -47,3 +47,8 @@ test('score averages ratings and ignores unrated', () => {
   assert.equal(score([{ rating: 'Great' }, { rating: 'Good' }, { rating: '' }]), '87.50');
   assert.equal(score([{ rating: '' }]), '—');
 });
+
+test('fmt rounds half milliseconds (a collab share of a time)', () => {
+  assert.equal(fmtGap(-105155.5), '−1:45.156');
+  assert.equal(fmt(59999.6), '1:00.000');
+});

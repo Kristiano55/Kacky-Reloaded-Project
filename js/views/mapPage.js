@@ -3,9 +3,9 @@ import { esc, fmt, fmtGap } from '../format.js';
 import { $, store, state, mapById, edColor, TMTAS, SITE } from '../store.js';
 import { canGoBack, pageInUrl } from '../router.js';
 import { replayUrl, filterMaps, neighbours } from '../model.js';
-import { playerLink, tags, videoGrid, copyButton, pageButtons, icon } from '../html.js';
+import { playerLink, tags, videoGrid, copyButton, pageButtons, icon, keepFocus } from '../html.js';
 
-/** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 30-minute data refresh).
+/** Fetch the map's TAS runs live from TMTAS Exchange (fresher than the 10-minute data refresh).
  *  Cached for 5 minutes, so reopening a map doesn't ask again. */
 const liveCache = new Map();
 async function liveRuns(m) {
@@ -44,7 +44,7 @@ export function showMapPage(id) {
 async function refreshLive(m, id) {
   const dlg = $('#modal');
   dlg.classList.remove('wide'); // profiles use the wide layout
-  draw(m);
+  keepFocus($('#m-body'), () => draw(m), '[data-action="close"]');
   if (!dlg.open) dlg.showModal();
   $('#m-body').scrollTop = 0;
   try {
@@ -55,17 +55,17 @@ async function refreshLive(m, id) {
     const key = (l) => l.map((r) => `${r.id}:${r.t}`).join();
     const changed = key(runs) !== key(m.runs);
     m.runs = runs; m.best = runs[0]; m.gap = m.best && m.wr ? m.best.t - m.wr.t : null;
-    if (dlg.open && pageInUrl().map === String(id)) draw(m, true);
+    if (dlg.open && Number(pageInUrl().map) === id) drawLive(m, changed);
     if (changed) document.dispatchEvent(new window.CustomEvent('runs-updated', { detail: { id } }));
   } catch { /* keep the cached runs */ }
 }
 
 function runsTable(m) {
   if (!m.runs.length) return `<p class="muted">No TAS on TMTAS Exchange yet. Be the first: <a href="${TMTAS}/upload" target="_blank" rel="noopener">upload a replay</a>.</p>`;
-  const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted">${esc(r.cat)}</td>
-      <td style="text-align:right;white-space:nowrap">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn" data-action="inputs" data-id="${r.id}">${icon('keyboard')} Inputs</button> <a class="btn" href="${esc(r.replay)}" title="Download replay" aria-label="Download replay">${icon('download')}</a></td></tr>
+  const rows = m.runs.map((r, i) => `<tr><td class="mono">${i + 1}</td><td>${playerLink(r.by)}</td><td class="mono">${fmt(r.t)}</td><td class="muted hide-sm">${esc(r.cat)}</td>
+      <td class="run-acts">${r.video ? `<a class="btn" href="${esc(r.video)}" target="_blank" rel="noopener" title="Video attached to this run on TMTAS Exchange">Watch</a> ` : ''}<button class="btn" data-action="inputs" data-id="${r.id}" aria-label="Inputs" aria-expanded="false">${icon('keyboard')} <span class="lbl">Inputs</span></button> <a class="btn" href="${esc(r.replay)}" title="Download replay" aria-label="Download replay">${icon('download')}</a></td></tr>
       <tr class="inrow" id="in-${r.id}" hidden><td colspan="5"></td></tr>`).join('');
-  return `<div class="tw" tabindex="0"><table><tr><th>#</th><th>Runner</th><th>Time</th><th>Category</th><td></td></tr>${rows}</table></div>`;
+  return `<div class="tw" tabindex="0"><table><tr><th>#</th><th>Runner</th><th>Time</th><th class="hide-sm">Category</th><td></td></tr>${rows}</table></div>`;
 }
 
 function downloadButtons(m) {
@@ -85,7 +85,23 @@ function stepButtons(m) {
   return `<div class="mnav">${b(prev, 'prev')}${b(next, 'next')}</div>`;
 }
 
-function draw(m, live = false) {
+const compare = (m) => `<div class="cmp">
+      <div class="box"><div class="l">World record · human</div><div class="big">${fmt(m.wr?.t)}</div><div>${m.wr?.by ? playerLink(m.wr.by) : '—'} <span class="muted">${esc(m.wr?.date || '')}</span></div></div>
+      <div class="box tasb"><div class="l">Best TAS</div><div class="big">${fmt(m.best?.t)}</div><div>${m.best ? playerLink(m.best.by) : 'No TAS yet'}</div></div>
+    </div>
+    ${tags(m)}${m.gap != null ? `<div class="gapline ${m.gap < 0 ? 'neg' : 'pos'}">${fmtGap(m.gap)} · TAS is ${(Math.abs(m.gap) / m.wr.t * 100).toFixed(2)}% ${m.gap < 0 ? 'faster' : 'slower'} than the WR</div>` : ''}`;
+
+/** The live check answered: mark the runs as live and, only if they changed, redraw the times and the runs table.
+ *  The rest of the page stays as it is (a playing video), and open inputs are opened again. */
+function drawLive(m, changed) {
+  $('#m-live').hidden = false;
+  if (!changed) return;
+  const open = [...document.querySelectorAll('#m-runs .inrow:not([hidden])')].map((el) => +el.id.slice(3));
+  keepFocus($('#m-body'), () => { $('#m-cmp').innerHTML = compare(m); $('#m-runs').innerHTML = runsTable(m); }, '[data-action="close"]');
+  open.forEach(toggleInputs);
+}
+
+function draw(m) {
   const img = m.ts ? `thumbs/${m.id}.webp` : m.thumb;
   const head = img ? `background-image:url('${esc(img)}')` : 'background-image:linear-gradient(135deg,#18202e,#0a0c12)';
   const videos = store.videos.filter((x) => x.map === m.id);
@@ -94,16 +110,10 @@ function draw(m, live = false) {
     ${pageButtons(canGoBack())}${stepButtons(m)}
     <div class="t"><h2 id="page-title"><small>KR${m.ed}</small>#${m.id}</h2><p>by ${esc(m.author)} · author time ${fmt(m.at)}</p></div>
   </div>
+  <div class="m-sec" id="m-cmp">${compare(m)}</div>
   <div class="m-sec">
-    <div class="cmp">
-      <div class="box"><div class="l">World record · human</div><div class="big">${fmt(m.wr?.t)}</div><div>${m.wr?.by ? playerLink(m.wr.by) : '—'} <span class="muted">${esc(m.wr?.date || '')}</span></div></div>
-      <div class="box tasb"><div class="l">Best TAS</div><div class="big">${fmt(m.best?.t)}</div><div>${m.best ? playerLink(m.best.by) : 'No TAS yet'}</div></div>
-    </div>
-    ${tags(m)}${m.gap != null ? `<div class="gapline ${m.gap < 0 ? 'neg' : 'pos'}">${fmtGap(m.gap)} · TAS is ${(Math.abs(m.gap) / m.wr.t * 100).toFixed(2)}% ${m.gap < 0 ? 'faster' : 'slower'} than the WR</div>` : ''}
-  </div>
-  <div class="m-sec">
-    <h3>TAS runs ${live ? '<span class="muted" style="font-size:11px">· live</span>' : ''}</h3>
-    ${runsTable(m)}
+    <h3>TAS runs <span class="muted" id="m-live" style="font-size:11px" hidden>· live</span></h3>
+    <div id="m-runs">${runsTable(m)}</div>
   </div>
   ${videos.length ? `<div class="m-sec"><h3>Videos</h3>${videoGrid(videos, 'vgrid one')}</div>` : ''}
   <div class="m-sec"><div class="links">
@@ -121,8 +131,9 @@ const inputsCache = {};
 export async function toggleInputs(id) {
   const row = document.getElementById('in-' + id);
   if (!row) return;
-  if (!row.hidden) { row.hidden = true; return; }
-  row.hidden = false;
+  row.hidden = !row.hidden;
+  document.querySelector(`#m-runs [data-action="inputs"][data-id="${id}"]`)?.setAttribute('aria-expanded', !row.hidden);
+  if (row.hidden) return;
   const cell = row.firstElementChild;
   cell.innerHTML = '<div class="muted">Loading inputs…</div>';
   // only a successful answer is cached: a failed request (offline, not extracted yet) is asked again next time
@@ -130,7 +141,7 @@ export async function toggleInputs(id) {
   if (txt) inputsCache[id] = txt;
   if (row.hidden) return; // closed while loading
   if (!txt) {
-    cell.innerHTML = `<div class="note">Inputs for this run haven't been extracted yet (new uploads are processed every 30 min). Meanwhile you can use the <a href="${TMTAS}/tools?module=input-extractor" target="_blank" rel="noopener">TMTAS Input Extractor</a> on the replay.</div>`;
+    cell.innerHTML = `<div class="note">Inputs for this run haven't been extracted yet (new uploads are processed every 10 min). Meanwhile you can use the <a href="${TMTAS}/tools?module=input-extractor" target="_blank" rel="noopener">TMTAS Input Extractor</a> on the replay.</div>`;
     return;
   }
   const lines = txt.split('\n').filter(Boolean).length;

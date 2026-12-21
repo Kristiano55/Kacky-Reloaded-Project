@@ -23,6 +23,7 @@ import { renderVideos } from './views/videos.js';
 import { showMapPage, toggleInputs } from './views/mapPage.js';
 import { showPlayerPage, pickEdition, pickSort } from './views/playerPage.js';
 import { startLive } from './live.js';
+import { playVideo, keepFocus } from './html.js';
 import { wireSuggest } from './suggest.js';
 
 const load = (f, d) => fetch(f).then((r) => (r.ok ? r.json() : d)).catch(() => d);
@@ -65,20 +66,25 @@ function update(changes, { scroll = false } = {}) {
   if (scroll) window.scrollTo({ top: $('main').offsetTop - 70, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
 }
 
+const flashes = new WeakMap(); // button → { label: its own HTML, timer }, so a second click can't save "Copied" as the label
 function flash(btn, text = 'Copied') {
-  const old = btn.innerHTML; btn.textContent = text;
-  setTimeout(() => (btn.innerHTML = old), 1500);
+  const f = flashes.get(btn) || { label: btn.innerHTML };
+  clearTimeout(f.timer);
+  btn.textContent = text;
+  f.timer = setTimeout(() => { btn.innerHTML = f.label; flashes.delete(btn); }, 1500);
+  flashes.set(btn, f);
 }
 
 // ---- one click handler for the whole page ----
 const actions = {
   map: (el) => openMap(+el.dataset.id),
   inputs: (el) => toggleInputs(+el.dataset.id),
+  play: (el) => playVideo(el),
   latest: (el) => selectLatest(+el.dataset.id),
   edition: (el) => update({ ed: +el.dataset.ed, view: 'maps' }),
   copy: (el) => Promise.resolve().then(() => navigator.clipboard.writeText(el.dataset.text))
     .then(() => flash(el), () => flash(el, 'Copy failed')),
-  top: (el) => { state.top = el.dataset.cut === '*' ? null : el.dataset.cut; renderStats(); },
+  top: (el) => { state.top = el.dataset.cut === '*' ? null : el.dataset.cut; keepFocus($('#statsView'), renderStats); },
   step: (el) => swapMap(+el.dataset.id),
   random: () => {
     const list = filterMaps(store.maps, state);
@@ -142,9 +148,9 @@ function wireControls() {
 }
 
 /** Fill the store from loaded data (first load, and again when js/live.js fetches a newer site.json). */
-function applyData({ maps, wr, tas, classify, videos, dates, updated }) {
+function applyData({ maps, wr, tas, classify, videos, dates, updated, s }) {
   const built = buildMaps({ maps, wr, tas, classify });
-  Object.assign(store, { maps: built, videos: allVideos(built, videos), dates, updated });
+  Object.assign(store, { maps: built, videos: allVideos(built, videos), dates, updated, version: s || null });
   $('#empty').textContent = built.length ? 'No maps match.' : 'Couldn’t load the map data. Please reload the page.';
   if (store.updated) $('#updated').textContent = 'Last new record ' + new Date(store.updated).toLocaleString();
 }
@@ -165,7 +171,7 @@ async function init() {
   document.addEventListener('runs-updated', () => { renderHeader(); render(); });
   // keep an open tab current: bundled build only (source runs have no data/version.json)
   if (document.querySelector('script[src*="app.min.js"]')) {
-    startLive((site) => { applyData(site); renderHeader(); render(); });
+    startLive((site) => { applyData(site); renderHeader(); render(); }, store.version);
   }
 }
 

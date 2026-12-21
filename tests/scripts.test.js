@@ -99,5 +99,8 @@ test('build_pages writes share pages with escaped preview tags and the sheet fee
   const ver = json(dir, 'data/version.json');
   assert.equal(ver.v, feedVersion(readFileSync(join(dir, 'data/sheet_core.csv'), 'utf8'), readFileSync(join(dir, 'data/sheet_extra.csv'), 'utf8')));
   assert.ok(!Number.isNaN(Date.parse(ver.at)));
-  assert.equal(ver.s, createHash('sha256').update(readFileSync(join(dir, 'data/site.json'), 'utf8')).digest('hex').slice(0, 12));
+  // the site data names its own version (a hash of the rest), the same one version.json gives (js/live.js compares them)
+  const { s: own, ...rest } = json(dir, 'data/site.json');
+  assert.equal(own, ver.s);
+  assert.equal(own, createHash('sha256').update(JSON.stringify(rest)).digest('hex').slice(0, 12));
 });

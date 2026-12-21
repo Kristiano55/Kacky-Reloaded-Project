@@ -116,6 +116,14 @@ export const credit = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 const sumShares = (xs) => xs.reduce((s, x) => s + x.share, 0);
 
+/** The known spelling of a runner's, WR holder's or clip maker's name (any capitals); null if nobody has it. */
+export function canonicalName(maps, name, videos = []) {
+  const want = String(name ?? '').trim(), low = want.toLowerCase();
+  if (!want) return null;
+  const names = new Set([...maps.flatMap((m) => [...m.runs.flatMap((r) => runnersOf(r.by)), m.wr?.by]), ...videos.flatMap((v) => runnersOf(v.runner))].filter(Boolean));
+  return names.has(want) ? want : [...names].find((n) => n.toLowerCase() === low) ?? null;
+}
+
 /** Everything a player has done: all their runs (with rank on the map), best TASes and human WRs.
  * Collab runs count for each runner by their share (`credit`, `saved` and per-edition `n`). */
 export function playerSummary(maps, name) {

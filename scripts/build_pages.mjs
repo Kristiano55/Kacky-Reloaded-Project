@@ -99,14 +99,16 @@ await writeFile('data/sheet_extra.csv', extraCsv);
 const site = siteData({
   maps, wr, tas, classify, videos, dates: await rd('data/tas_dates.json', {}), updated: (await rd('data/updated.json', {})).at || null,
 }, (id) => existsSync(`thumbs/${id}.webp`));
-const siteText = JSON.stringify(site);
+// "s" names this version, in site.json itself and in version.json, so an open tab knows which one it has (js/live.js)
+const s = createHash('sha256').update(JSON.stringify(site)).digest('hex').slice(0, 12);
+const siteText = JSON.stringify({ s, ...site });
 await writeFile('data/site.json', siteText);
 console.log(`site data: data/site.json (${Math.round(siteText.length / 1024)} KB)`);
 // Written after site.json, so a page that sees a new "s" can fetch the matching site.json (js/live.js).
 // The sheet's Apps Script polls this and re-imports the feeds only when "v" changes (sheet/webhook.gs)
 // the commit this build is from (GitHub Actions or Cloudflare Pages): scripts/stale_check.mjs compares it with main
 const commit = process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA;
-const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(), s: createHash('sha256').update(siteText).digest('hex').slice(0, 12), ...(commit ? { sha: commit.slice(0, 8) } : {}) };
+const version = { v: feedVersion(coreCsv, extraCsv), at: new Date().toISOString(), s, ...(commit ? { sha: commit.slice(0, 8) } : {}) };
 await writeFile('data/version.json', JSON.stringify(version));
 console.log(`sheet feeds: data/sheet_core.csv, data/sheet_extra.csv (version ${version.v})`);
 

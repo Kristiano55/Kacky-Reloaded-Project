@@ -166,3 +166,14 @@ test('suggestions: players by name (best TASes first), then maps by number or au
   assert.ok(suggestions(maps, 'a1').some((x) => x.type === 'map' && x.m.id === 1)); // author
   assert.equal(suggestions(maps, 'a', 1).length, 1);
 });
+
+test('canonicalName finds a player whatever the capitals', async () => {
+  const { canonicalName } = await import('../js/model.js');
+  const list = [{ runs: [{ by: 'Vito, Zed' }], wr: { by: 'Elliott' } }, { runs: [{ by: 'VITO' }] }];
+  assert.equal(canonicalName(list, 'zed'), 'Zed');
+  assert.equal(canonicalName(list, 'ELLIOTT'), 'Elliott');
+  assert.equal(canonicalName(list, 'VITO'), 'VITO'); // an exact match wins over another spelling
+  assert.equal(canonicalName(list, 'clipper', [{ runner: 'Clipper' }]), 'Clipper');
+  assert.equal(canonicalName(list, 'nobody'), null);
+  assert.equal(canonicalName(list, ''), null);
+});

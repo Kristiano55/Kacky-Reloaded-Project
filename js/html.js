@@ -2,7 +2,7 @@
 // Interactivity uses data attributes handled in main.js (data-action / data-player) — never inline JS,
 // because names and links come from outside sources.
 import { esc } from './format.js';
-import { embed } from './embed.js';
+import { embed, siteLabel, autoplaySrc, hostLabel } from './embed.js';
 import { edColor, mapById } from './store.js';
 
 // Line icons (Lucide paths, ISC licence). One size and stroke everywhere; colour follows the text.
@@ -46,12 +46,25 @@ export function tags(m, style = '') {
   return t.length ? `<div class="tags" ${style ? `style="${style}"` : ''}>${t.join('')}</div>` : '';
 }
 
-/** Embedded player for a video link, or a plain link when the site can't be embedded. */
-export function videoPlayer(url, title, { lazy = true, fallback = `${icon('play')} Open video` } = {}) {
+/** 16:9 box with a click-to-play cover for a video link (main.js `play` swaps in the real player, so no video
+ *  site loads until then), or a slim "Watch on …" link when the site can't be embedded. */
+export function videoPlayer(url, title) {
   const e = embed(url, location.hostname || 'localhost');
-  if (!e) return `<a class="vlink" href="${esc(url)}" target="_blank" rel="noopener">${fallback}</a>`;
-  if (e.kind === 'video') return `<video src="${esc(e.src)}" controls preload="metadata" title="${esc(title)}"></video>`;
-  return `<iframe src="${esc(e.src)}" title="${esc(title)}" ${lazy ? 'loading="lazy"' : ''} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  if (!e) return `<div class="vmedia novid"><a class="vlink" href="${esc(url)}" target="_blank" rel="noopener">${icon('play')}<span>Watch on ${esc(hostLabel(url) || 'source')}</span>${icon('ext')}</a></div>`;
+  if (e.kind === 'video') return `<div class="vmedia"><video src="${esc(e.src)}" controls preload="metadata" title="${esc(title)}"></video></div>`;
+  const site = siteLabel(e.src);
+  const face = e.thumb ? `<img class="vf-thumb" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async">` : `<span class="vf-site">${esc(site)}</span>`;
+  return `<div class="vmedia"><button type="button" class="vfacade" data-action="play" data-src="${esc(autoplaySrc(e.src))}" data-title="${esc(title)}" aria-label="${esc(`Play ${e.thumb ? 'video' : site}: ${title}`)}">${face}<span class="vf-btn">${icon('play')}</span></button></div>`;
+}
+
+/** The `play` action: replace a cover with the real player. */
+export function playVideo(cover) {
+  const f = Object.assign(document.createElement('iframe'), {
+    src: cover.dataset.src, title: cover.dataset.title || 'Video',
+    allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true,
+  });
+  cover.replaceWith(f);
+  f.focus();
 }
 
 /** A grid of video cards: current runs first, videos of older (beaten) runs folded away behind a toggle. */
@@ -67,7 +80,7 @@ export function videoCard(v) {
   const m = v.map ? mapById(v.map) : null;
   const name = v.title || (m ? `KR${m.ed} #${m.id}` : 'Video');
   const older = v.outdated ? ` <span class="tag r-meh" title="A faster TAS has been uploaded since this video">Older run${v.forTas ? ' · ' + v.forTas.toFixed(3) : ''}</span>` : '';
-  return `<div class="vcard"><div class="vmedia">${videoPlayer(v.url, name)}</div><div class="vmeta">
+  return `<div class="vcard">${videoPlayer(v.url, name)}<div class="vmeta">
     <div><b>${esc(name)}</b>${older}</div>
     <div class="muted">${m ? mapLabel(m) : 'Compilation'}${v.runner ? ' · ' + playerLink(v.runner) : ''} · <a href="${esc(v.url)}" target="_blank" rel="noopener">source ${icon('ext')}</a></div></div></div>`;
 }
@@ -75,3 +88,24 @@ export function videoCard(v) {
 /** Close and (when there's history to go back to) Back buttons for the map/profile pages. */
 export const pageButtons = (showBack) =>
   `<button class="x" data-action="close" aria-label="Close">${icon('x')}</button>${showBack ? `<button class="back" data-action="back">${icon('back')} Back</button>` : ''}`;
+
+// what identifies a control across a redraw; a prev/next step button stays "the next button" whatever map it points to
+const KEYS = ['action', 'player', 'dir', 'sort', 'ed', 'cut', 'id'];
+function controlSelector(el) {
+  if (el.dataset?.action === 'map') return ''; // it opened another page: start at that page's fallback instead
+  const parts = KEYS.filter((k) => el.dataset?.[k] != null && !(k === 'id' && el.dataset.dir)).map((k) => `[data-${k}="${window.CSS.escape(el.dataset[k])}"]`);
+  return parts.join('');
+}
+
+/** Run `draw` (which rewrites `box`) without dropping keyboard focus: the same control is focused again
+ *  afterwards, else the first match of `fallback`. Does nothing when focus wasn't inside `box`. */
+export function keepFocus(box, draw, fallback = '') {
+  const el = document.activeElement;
+  if (!el || el === box || !box.contains(el)) { draw(); return; }
+  const sel = controlSelector(el), nth = sel ? [...box.querySelectorAll(sel)].indexOf(el) : -1;
+  draw();
+  if (el.isConnected) return;
+  const same = sel ? box.querySelectorAll(sel) : [];
+  const to = same[nth] || same[0] || (fallback && box.querySelector(fallback));
+  to?.focus({ preventScroll: true });
+}

@@ -35,3 +35,12 @@ test('videoKey ignores tracking and timestamp params', () => {
   assert.equal(videoKey('https://example.com/a.mp4?utm_source=x'), 'https://example.com/a.mp4');
   assert.notEqual(videoKey('https://youtu.be/abc'), videoKey('https://youtu.be/abd'));
 });
+
+test('autoplaySrc turns autoplay on, siteLabel and hostLabel name the site', async () => {
+  const { autoplaySrc, siteLabel, hostLabel } = await import('../js/embed.js');
+  assert.equal(autoplaySrc('https://player.twitch.tv/?video=1&parent=a&autoplay=false'), 'https://player.twitch.tv/?video=1&parent=a&autoplay=true');
+  assert.equal(autoplaySrc('https://medal.tv/games/tm/clip/x?autoplay=0&muted=0'), 'https://medal.tv/games/tm/clip/x?autoplay=1&muted=0');
+  assert.equal(autoplaySrc('https://www.youtube-nocookie.com/embed/x?start=5'), 'https://www.youtube-nocookie.com/embed/x?start=5&autoplay=1');
+  assert.equal(siteLabel('https://streamable.com/e/abc'), 'Streamable');
+  assert.equal(hostLabel('https://www.example.com/v'), 'example.com');
+});

@@ -10,7 +10,7 @@ export const MIN_GAP_MS = 60 * 1000;
 /** 'first' (remember it), 'same' or 'changed', comparing a version.json "s" with the one known so far. */
 export function versionChange(known, s) {
   if (!s) return 'same';
-  if (known == null) return 'first';
+  if (known == null) return 'first'; // the loaded data didn't say which version it is
   return known === s ? 'same' : 'changed';
 }
 
@@ -52,13 +52,17 @@ export async function check() {
   if (c === 'first') known = s;
   if (c === 'changed') {
     const site = await getJson(`data/site.json?v=${encodeURIComponent(s)}`);
-    if (site?.maps) { known = s; pending = site; }
+    // site.json names its own version: on a slow connection the service worker (or a cache on the way) can still
+    // answer with the copy we already have. Then nothing is new yet, and the next check asks again.
+    const got = site?.s ?? s;
+    if (site?.maps && got !== known) { known = got; pending = site; }
   }
   flush();
 }
 
-export function startLive(apply) {
-  applyFn = apply;
+/** `loaded`: the version of the data the page started with (site.json `s`), if known. */
+export function startLive(apply, loaded = null) {
+  applyFn = apply; known = loaded;
   check();
   timer = setInterval(() => { if (document.visibilityState === 'visible') check(); }, POLL_MS);
   document.addEventListener('visibilitychange', () => {
