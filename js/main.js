@@ -16,6 +16,7 @@ import { readUrl, writeUrl, routePage, registerPages, openMap, openPlayer, onPag
 import { renderHeader, renderHeroStats, markChips } from './views/overview.js';
 import { renderGrid, renderHead } from './views/grid.js';
 import { downloadEdition } from './download.js';
+import { countdown, save } from './countdown.js';
 import { renderLatest, selectLatest } from './views/latest.js';
 import { renderStats } from './views/stats.js';
 import { renderVideos } from './views/videos.js';
@@ -83,6 +84,7 @@ const actions = {
     if (list.length) openMap(list[Math.floor(Math.random() * list.length)].id);
   },
   clear: () => { $('#q').value = ''; $('#filter').value = 'all'; update({ q: '', filter: 'all' }); },
+  dlmap: (el) => countdown($('#modal'), () => save(el.getAttribute('href'), el.getAttribute('download'))),
   zip: async () => {
     const ed = state.ed;
     if (!ed) return;

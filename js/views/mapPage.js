@@ -69,7 +69,7 @@ function runsTable(m) {
 
 function downloadButtons(m) {
   // /dl/<n> (functions/dl/[id].js) serves the file from Nadeo's CDN through Cloudflare's cache, named "Kacky Reloaded #N.Map.Gbx"
-  const dl = `<a class="btn pri" href="dl/${m.id}" download="Kacky Reloaded #${m.id}.Map.Gbx" title="Download the .Map.Gbx">${icon('download')} Download map</a>`;
+  const dl = `<a class="btn pri" data-action="dlmap" href="dl/${m.id}" download="Kacky Reloaded #${m.id}.Map.Gbx" title="Download the .Map.Gbx">${icon('download')} Download map</a>`;
   return dl + (m.tmx ? `\n      <a class="btn" target="_blank" rel="noopener" href="https://trackmania.exchange/mapshow/${m.tmx}">TMX page</a>` : '');
 }
 
