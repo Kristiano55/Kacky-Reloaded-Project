@@ -10,7 +10,8 @@
 // (the sheet paints it red via the "outdated" columns of data/sheet_extra.csv).
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseCsv } from './lib/csv.mjs';
-import { missingColumns, SHEET_MAPS_COLS, SHEET_COMP_COLS } from './lib/guards.mjs';
+import { guardAlert } from './lib/guard_alert.mjs';
+import { missingColumns, lostTooMany, SHEET_MAPS_COLS, SHEET_COMP_COLS } from './lib/guards.mjs';
 
 const rd = async (f, d) => { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return d; } };
 const cfg = await rd('data/gsheet.json', null);
@@ -89,6 +90,19 @@ if (comp) {
     videos.push({ map: Number(S(r[cMap]).replace('#', '')) || null, url, title: S(r[cTitle]), runner: S(r[cBy]), forTas: null, outdated: false });
   }
 }
-await writeFile('data/classify.json', JSON.stringify(classify, null, 1));
-await writeFile('data/videos.json', JSON.stringify(videos, null, 1));
+// Rows present but the typed columns suddenly (half) empty = a broken formula in the sheet, not a clean-up: keep what we had.
+// GSHEET_ALLOW_DROP=1 (update.yml's "allow_drop" option) lets a real mass deletion through.
+const force = process.env.GSHEET_ALLOW_DROP === '1';
+async function save(file, what, prev, next) {
+  const before = Object.keys(prev).length, after = Object.keys(next).length;
+  if (!force && lostTooMany(before, after)) {
+    const msg = `The sheet went from ${before} to ${after} ${what}, so the site kept the previous ones. If that was on purpose, run "Update data & deploy" with allow_drop ticked.`;
+    console.log(`::warning::gsheet: ${msg}`);
+    await guardAlert(what, msg);
+    return;
+  }
+  await writeFile(file, JSON.stringify(next, null, 1));
+}
+await save('data/classify.json', 'tags', prevCls, classify);
+await save('data/videos.json', 'videos', prevVid, videos);
 console.log(`gsheet: ${Object.keys(classify).length} tagged (${Object.values(classify).filter((c) => c.outdated).length} outdated), ${videos.length} videos (${videos.filter((v) => v.outdated).length} outdated)`);

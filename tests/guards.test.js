@@ -145,3 +145,40 @@ test('validate_data.mjs --revert puts back the last commit so nothing is saved',
   assert.match(node(dir, [join(ROOT, 'scripts/validate_data.mjs'), '--against', 'HEAD', '--revert']).stdout, /data ok/);
   assert.equal(json(dir, 'data/tas.json').u2.length, 2);
 });
+
+// --- sudden losses ---
+test('gsheet_sync keeps tags and videos when the typed columns come back empty, unless allowed', () => {
+  const four = allMaps.slice(0, 4);
+  const cls = Object.fromEntries(four.map((m) => [m.uid, { cut: 'Uber', rating: 'Good', forTas: null, outdated: false }]));
+  const vid = four.map((m) => ({ map: m.id, url: `https://youtu.be/${m.id}`, title: '', runner: '', forTas: null, outdated: false }));
+  const dir = workspace({
+    'data/maps.json': four, 'data/tas.json': {}, 'data/gsheet.json': { id: 'SHEET', mapsGid: 0 }, 'data/videos.json': vid, 'data/classify.json': cls,
+    'maps.csv': toCsv([['#', 'Cut', 'Rating', 'Video link', 'Video title'], ...four.map((m) => [m.id, '', '', '', ''])]),
+  });
+  const env = { MOCK_FETCH: JSON.stringify({ 'gid=0': join(dir, 'maps.csv') }), DISCORD_ALERT_WEBHOOK: '', DISCORD_TAS_WEBHOOK: '' };
+  const r = node(dir, [join(ROOT, 'scripts/gsheet_sync.mjs')], env);
+  assert.match(r.stdout, /from 4 to 0 tags/);
+  assert.deepEqual(json(dir, 'data/classify.json'), cls);
+  assert.deepEqual(json(dir, 'data/videos.json'), vid);
+  node(dir, [join(ROOT, 'scripts/gsheet_sync.mjs')], { ...env, GSHEET_ALLOW_DROP: '1' });
+  assert.deepEqual(json(dir, 'data/videos.json'), []);
+});
+
+test('validateData: a WR that disappears is a problem', () => {
+  const ok = { maps: allMaps, tas: {}, prevWr: { u1: { t: 5 } } };
+  assert.deepEqual(validateData({ ...ok, wr: { u1: { t: 4 } } }), []);
+  assert.match(validateData({ ...ok, wr: {} })[0], /1 maps lost their WR/);
+});
+
+test('guardAlert posts once a day per problem and never pings', async () => {
+  const { guardAlert } = await import('../scripts/lib/guard_alert.mjs');
+  const cwd = process.cwd(), posts = [];
+  process.chdir(workspace({}));
+  try {
+    const o = { env: { DISCORD_ALERT_WEBHOOK: 'x' }, now: 1e12, post: async (_, b) => posts.push(b) };
+    assert.equal(await guardAlert('tags', 'a', o), true);
+    assert.equal(await guardAlert('tags', 'a', { ...o, now: 1e12 + 6e5 }), false);
+    assert.equal(await guardAlert('tags', 'a', { ...o, now: 1e12 + 9e7 }), true);
+    assert.deepEqual(posts[0].allowed_mentions, { parse: [] });
+  } finally { process.chdir(cwd); }
+});

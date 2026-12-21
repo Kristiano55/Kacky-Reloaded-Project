@@ -14,14 +14,15 @@ on:
         description: 'Re-check every map on TMTAS Exchange (runs and video links) instead of only new uploads.'
         type: boolean
         default: false
+      allow_drop:
+        description: 'Accept that the sheet lost more than half of its tags or videos (after a real clean-up).'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
 permissions:
-  actions: write   # delete old run-state caches
-  contents: write
-  pages: write
-  id-token: write
+  contents: read   # each job asks for the extra access it needs
 
 # No workflow-wide lock: the TAS check and the WR sweep each queue only behind themselves,
 # so a 9-minute WR sweep never holds up the next 10-minute TAS check.
@@ -33,18 +34,22 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write   # delete old run-state caches
     concurrency:
       group: tas-check
       cancel-in-progress: false
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
+      missing: ${{ steps.need.outputs.missing }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - name: Restore run state (check times, TMTAS cursor)
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .state
           key: tas-state-${{ github.run_id }}
@@ -56,32 +61,32 @@ jobs:
         env:
           DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
           SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+          SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}
         run: node scripts/update.mjs --tas-only ${{ inputs.full_tas && '--full-tas' || '' }}
-      - name: Any replays without extracted inputs?
-        id: need
-        run: |
-          n=$(node -e "const fs=require('fs');const t=JSON.parse(fs.readFileSync('data/tas.json'));console.log(Object.values(t).flat().filter(r=>!fs.existsSync('data/inputs/'+r.id+'.txt')).length)")
-          echo "missing=$n" >> "$GITHUB_OUTPUT"; echo "$n replays need inputs"
-      - uses: actions/setup-dotnet@v6
-        if: steps.need.outputs.missing != '0'
-        with:
-          dotnet-version: '8.0.x'
-      - name: Extract TAS inputs from replays (GBX.NET)
-        if: steps.need.outputs.missing != '0'
-        run: dotnet run --project tools/extract -c Release -- data/tas.json data/inputs
       - name: Any maps without a card thumbnail or share image?
         id: thumbs
         run: echo "missing=$(node -e "const fs=require('fs');console.log(require('./data/maps.json').filter(m=>m.thumb&&!(fs.existsSync('thumbs/'+m.id+'.webp')&&fs.existsSync('og/'+m.id+'.jpg'))).length)")" >> "$GITHUB_OUTPUT"
       - name: Make card thumbnails (640x180 WebP) and share images (600x315 JPEG)
         if: steps.thumbs.outputs.missing != '0'
-        run: pip install --quiet pillow && python3 scripts/thumbs.py
+        run: |
+          pip install --quiet --only-binary=:all: pillow==13.0.0
+          python3 scripts/thumbs.py
       - name: Read tags and videos from the Google Sheet
+        env:
+          GSHEET_ALLOW_DROP: ${{ inputs.allow_drop && '1' || '' }}
+          DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+          DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
         run: node scripts/gsheet_sync.mjs
       - name: Check data before saving (on a problem, keep the last good data)
+        env:
+          DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+          DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
         run: node scripts/validate_data.mjs --against HEAD --revert ${{ inputs.full_tas && '--allow-deletions' || '' }}
+      - name: Remove inputs of runs that are no longer listed
+        run: node scripts/inputs.mjs prune
       - name: Save run state
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .state
           key: tas-state-${{ github.run_id }}
@@ -112,24 +117,100 @@ jobs:
           git pull --rebase -X theirs origin main
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Any replays without extracted inputs?
+        id: need
+        run: |
+          n=$(node -e "const fs=require('fs');const t=JSON.parse(fs.readFileSync('data/tas.json'));console.log(Object.values(t).flat().filter(r=>!fs.existsSync('data/inputs/'+r.id+'.txt')).length)")
+          echo "missing=$n" >> "$GITHUB_OUTPUT"; echo "$n replays need inputs"
+
+  # Replays are files uploaded by strangers, so they are opened in a job that can't write to the repo and gets no secrets.
+  # Its result is plain text that save_inputs checks line by line before committing it.
+  extract:
+    needs: tas
+    if: needs.tas.outputs.missing != '' && needs.tas.outputs.missing != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      pack: ${{ steps.pack.outputs.pack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main   # includes the tas job's commit
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '8.0.x'
+      - name: Extract TAS inputs from replays (GBX.NET)
+        run: dotnet run --project tools/extract -c Release -- data/tas.json data/inputs
+      - id: pack
+        run: node scripts/inputs.mjs pack data/inputs
+
+  save_inputs:
+    needs: extract
+    if: needs.extract.outputs.pack != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Check and save the inputs
+        env:
+          INPUTS_PACK: ${{ needs.extract.outputs.pack }}
+        run: node scripts/inputs.mjs save
+      - name: Commit inputs
+        id: commit
+        run: |
+          git config user.name "kacky-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/inputs
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "data: inputs"
+          git pull --rebase -X theirs origin main
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
   deploy_tas:
-    needs: tas
-    if: needs.tas.outputs.changed == 'true'
+    needs: [tas, extract, save_inputs]
+    if: ${{ !cancelled() && (needs.tas.outputs.changed == 'true' || needs.save_inputs.outputs.changed == 'true') }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       full_checks: false
       artifact_name: pages-tas
-    secrets: inherit
+    secrets:
+      SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+      SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}
 
   # Code pushes: full checks before deploying
   deploy_push:
     if: github.event_name == 'push'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       full_checks: true
       artifact_name: pages-push
-    secrets: inherit
+    secrets:
+      SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+      SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}
 
   # Slow WR sweep (Trackmania.io rate limits), right after the TAS check (it doesn't wait for the TAS deploy;
   # the two deploys queue behind each other in deploy.yml's pages-deploy group).
@@ -139,20 +220,23 @@ jobs:
     if: always() && needs.tas.result == 'success' && (github.event_name == 'schedule' || inputs.fetch)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: write   # delete old run-state caches
     concurrency:
       group: wr-sweep
       cancel-in-progress: false
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main   # includes the tas job's commit
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - name: Restore run state (last WR sweep, check times)
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .state
           key: wr-state-${{ github.run_id }}
@@ -162,10 +246,13 @@ jobs:
       - name: Fetch WRs (Trackmania.io)
         run: node scripts/update.mjs --wr-only
       - name: Check data before saving (on a problem, keep the last good data)
+        env:
+          DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+          DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
         run: node scripts/validate_data.mjs --against HEAD --revert
       - name: Save run state
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .state
           key: wr-state-${{ github.run_id }}
@@ -196,8 +283,14 @@ jobs:
   deploy_wr:
     needs: wr
     if: needs.wr.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       full_checks: false
       artifact_name: pages-wr
-    secrets: inherit
+    secrets:
+      SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+      SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}

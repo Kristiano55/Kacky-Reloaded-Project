@@ -10,7 +10,7 @@
     "sync-sheet": "node scripts/gsheet_sync.mjs",
     "build": "node scripts/build_pages.mjs",
     "serve": "npx --yes serve .",
-    "lint": "npx --yes eslint@10 .",
+    "lint": "npx --yes eslint@10.17.0 .",
     "bundle": "node scripts/build_pages.mjs && node scripts/bundle.mjs",
     "pages": "npm run -s bundle && cd _site && node ../scripts/cache_bust.mjs \"$(echo ${CF_PAGES_COMMIT_SHA:-dev} | cut -c1-8)\""
   },

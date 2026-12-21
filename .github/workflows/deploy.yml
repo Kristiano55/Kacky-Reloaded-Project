@@ -12,6 +12,11 @@ on:
         description: 'Pages artifact name. Must differ per call in one run (deploy_tas and deploy_wr both deploy in a scheduled run).'
         type: string
         default: github-pages
+    secrets:
+      SHEET_WEBHOOK:
+        required: false
+      SHEET_WEBHOOK_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -28,10 +33,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       # Data-only bot commits never change code, so they only re-check the data
@@ -52,8 +58,8 @@ jobs:
       # on the main site (Cloudflare Pages builds separately and never runs this)
       - name: Point the GitHub Pages copy to the new site
         run: node scripts/gh_moved.mjs _site
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: _site
           name: ${{ inputs.artifact_name }}
@@ -62,14 +68,14 @@ jobs:
       - run: sleep 10
       - id: deploy
         continue-on-error: true
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ inputs.artifact_name }}
       - if: steps.deploy.outcome == 'failure'
         run: sleep 45
       - id: deploy_retry
         if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ inputs.artifact_name }}
       # The sheet's Maps tab re-imports the new CSV feeds now instead of within ~1 h (no-op without the secret)
@@ -78,4 +84,5 @@ jobs:
         continue-on-error: true
         env:
           SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+          SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}
         run: node scripts/sheet_refresh.mjs "${{ github.run_id }}-${{ github.run_attempt }}"

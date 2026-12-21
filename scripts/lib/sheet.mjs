@@ -3,7 +3,7 @@
 // After a deploy, a "refresh" event makes the Maps tab re-import the site's CSV feeds right away
 // instead of waiting for Google's ~1 h IMPORTDATA cache.
 // Body building is pure (unit-tested); postSheet does the I/O. The URL comes only from the
-// SHEET_WEBHOOK secret and is never logged.
+// SHEET_WEBHOOK secret and is never logged; SHEET_WEBHOOK_KEY (optional) proves the post is ours.
 import { fmt, fmtGap } from '../../js/format.js';
 import { SITE } from './discord.mjs';
 
@@ -31,9 +31,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** POSTs JSON to the Apps Script web app. Never throws, never logs the URL. Apps Script answers with a
  *  302 to the result page; fetch follows it, and the script has already run by then.
  *  Retries once after `retryMs` when the request fails, the status is 5xx or the script says it's busy. */
-export async function postSheet(url, body, { fetch: f = globalThis.fetch, timeoutMs = 30_000, sleep = wait, retryMs = 3000 } = {}) {
+export async function postSheet(url, body, { fetch: f = globalThis.fetch, timeoutMs = 30_000, sleep = wait, retryMs = 3000, key = process.env.SHEET_WEBHOOK_KEY } = {}) {
   if (!url) { console.log('Sheet: no webhook set'); return false; }
   if (!body) return false;
+  if (key) body = { ...body, key }; // checked by sheet/webhook.gs
   for (let attempt = 1; ; attempt++) {
     let retry;
     try {

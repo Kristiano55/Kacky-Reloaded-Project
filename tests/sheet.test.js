@@ -116,3 +116,11 @@ test('waitForLive waits until the live site serves the new feed version', async 
   assert.equal(await waitForLive('https://x', 'never', { fetch, sleep: async () => {}, tries: 4 }), false);
   assert.equal(n, 4);
 });
+
+test('postSheet adds the webhook key only when one is set', async () => {
+  const sent = [];
+  const fetch = async (_, o) => { sent.push(JSON.parse(o.body)); return { ok: true, status: 200, text: async () => '{"ok":true}' }; };
+  await postSheet('https://x', { type: 'refresh' }, { fetch, key: 'k' });
+  await postSheet('https://x', { type: 'refresh' }, { fetch, key: '' });
+  assert.deepEqual(sent, [{ type: 'refresh', key: 'k' }, { type: 'refresh' }]);
+});

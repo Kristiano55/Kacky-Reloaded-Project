@@ -25,6 +25,9 @@
  * After pasting a new version of this file: run Kacky > Install auto-refresh again (it replaces the old
  * triggers, never duplicates them) and, if you use the web app, Deploy > Manage deployments > New version.
  *
+ * Webhook key (recommended with the web app): Kacky > Set webhook key, and the same value in the repo secret
+ * SHEET_WEBHOOK_KEY (add the secret first). From then on posts without that key are refused.
+ *
  * Events (JSON POST):
  *   { type: 'runs',    at, rows: [[map#, edition, runner, time, rank, gap, category, video, link], ...] }
  *   { type: 'alert',   at, kind: 'Stale data' | 'Recovered', details, link }
@@ -36,6 +39,7 @@ var MAX_ALERTS = 1000; // newest data rows kept on the Alerts tab
 var ALERTS = 'Alerts';
 var REPO = 'Kristiano55/Kacky-Reloaded-Project';
 var TOKEN_KEY = 'githubToken';
+var HOOK_KEY = 'webhookKey';
 var DIRTY_KEY = 'editedAt';     // ms of the last edit the site hasn't picked up yet
 var SENT_KEY = 'dispatchedAt';  // ms of the last update job we started
 var QUIET_MS = 60 * 1000;       // wait this long after the last edit, so a burst of edits is one job
@@ -58,6 +62,8 @@ function doPost(e) {
   if (!lock.tryLock(20000)) return out_({ ok: false, error: 'busy' });
   try {
     var ev = JSON.parse(e.postData.contents);
+    var key = PropertiesService.getScriptProperties().getProperty(HOOK_KEY);
+    if (key && ev.key !== key) return out_({ ok: false, error: 'wrong key' });
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var when = new Date(ev.at || Date.now());
     if (ev.type === 'runs') {
@@ -107,7 +113,10 @@ function log_(ss, rows) {
   sh.getRange(2, HEAD.length, rows.length, 1).setHorizontalAlignment('left');
   range.setNumberFormat('@');
   sh.getRange(2, 1, rows.length, 1).setNumberFormat('yyyy-mm-dd hh:mm');
-  range.setValues(rows);
+  // Names come from outside: a leading ' keeps text starting with = from becoming a formula
+  range.setValues(rows.map(function (r) {
+    return r.map(function (c) { return typeof c === 'string' && c.charAt(0) === '=' ? "'" + c : c; });
+  }));
   // Keep the newest MAX_ALERTS rows (+ header): drop the oldest at the bottom.
   var extra = sh.getMaxRows() - 1 - MAX_ALERTS;
   if (extra > 0) sh.deleteRows(MAX_ALERTS + 2, extra);
@@ -309,6 +318,17 @@ function setToken() {
   toast_(t ? 'Token saved.' : 'Token removed.');
 }
 
+// Stores the key that posts to the web app must carry (same value as the repo secret SHEET_WEBHOOK_KEY).
+function setWebhookKey() {
+  var ui = SpreadsheetApp.getUi();
+  var r = ui.prompt('Webhook key', 'Same value as the repo secret SHEET_WEBHOOK_KEY. Leave empty to accept posts without a key.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var k = r.getResponseText().trim();
+  var props = PropertiesService.getScriptProperties();
+  if (k) props.setProperty(HOOK_KEY, k); else props.deleteProperty(HOOK_KEY);
+  toast_(k ? 'Webhook key saved.' : 'Webhook key removed.');
+}
+
 // Menu: start the site update now (same as an edit, without waiting).
 function updateSiteNow() {
   if (!PropertiesService.getScriptProperties().getProperty(TOKEN_KEY)) return toast_('Set a GitHub token first (Kacky > Set GitHub token).');
@@ -346,6 +366,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Install auto-refresh (every 5 min)', 'setup')
     .addItem('Set GitHub token', 'setToken')
+    .addItem('Set webhook key', 'setWebhookKey')
     .addToUi();
 }
 

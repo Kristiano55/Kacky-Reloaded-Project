@@ -30,11 +30,14 @@ export const unposted = (fresh, posted) => {
 /** Adds ids to the posted list, keeping only the newest `max` so the state file stays small. */
 export const remember = (posted, ids, max = 5000) => [...new Set([...(posted || []), ...ids])].slice(-max);
 
+/** Did a list shrink so much that a broken source is likelier than real deletions? (more than half of 4+ entries) */
+export const lostTooMany = (before, after) => before >= 4 && after < before / 2;
+
 const goodTime = (t) => Number.isFinite(t) && t > 0;
 
-/** Sanity checks before data is saved or deployed. `prevTas` = tas.json as last saved (optional).
+/** Sanity checks before data is saved or deployed. `prevTas` / `prevWr` = the files as last saved (optional).
  *  Returns a list of problems; empty means the data is fine. */
-export function validateData({ maps, tas, wr, prevTas }) {
+export function validateData({ maps, tas, wr, prevTas, prevWr }) {
   const errs = [];
   if (!Array.isArray(maps) || maps.length !== MAP_COUNT) errs.push(`maps.json: expected ${MAP_COUNT} maps, got ${Array.isArray(maps) ? maps.length : 'none'}`);
   const uids = new Set((maps || []).map((m) => m.uid));
@@ -50,5 +53,8 @@ export function validateData({ maps, tas, wr, prevTas }) {
   }
   if (!wr || typeof wr !== 'object' || Array.isArray(wr)) errs.push('wr.json: not an object');
   else for (const [uid, w] of Object.entries(wr)) if (!goodTime(w?.t)) errs.push(`wr.json: bad time on ${uid}: ${JSON.stringify(w)}`);
+  // the WR sweep only adds and updates, so a WR that disappears means a broken file
+  const lostWr = Object.keys(prevWr || {}).filter((uid) => !wr?.[uid]);
+  if (lostWr.length) errs.push(`wr.json: ${lostWr.length} maps lost their WR`);
   return errs;
 }
