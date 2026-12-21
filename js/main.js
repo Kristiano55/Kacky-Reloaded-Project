@@ -23,6 +23,7 @@ import { renderVideos } from './views/videos.js';
 import { showMapPage, toggleInputs } from './views/mapPage.js';
 import { showPlayerPage, pickEdition, pickSort } from './views/playerPage.js';
 import { startLive } from './live.js';
+import { wireSuggest } from './suggest.js';
 
 const load = (f, d) => fetch(f).then((r) => (r.ok ? r.json() : d)).catch(() => d);
 
@@ -157,6 +158,7 @@ async function init() {
 
   registerPages({ map: showMapPage, player: showPlayerPage });
   renderHeader();
+  wireSuggest(); // before wireControls: its Esc closes the list before Esc clears the search
   wireControls();
   render();
   routePage(true);

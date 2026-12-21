@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, credit, savedPct, savedSum, topBySaved, neighbours } from '../js/model.js';
+import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, credit, savedPct, savedSum, topBySaved, neighbours, suggestions } from '../js/model.js';
 import { videoLinks } from '../scripts/lib/tmtas.mjs';
 
 const raw = {
@@ -152,4 +152,17 @@ test('neighbours: maps before and after an id, null at the ends or when missing'
   assert.deepEqual(neighbours(list, 3), { prev: null, next: { id: 7 } });
   assert.deepEqual(neighbours(list, 9), { prev: { id: 7 }, next: null });
   assert.deepEqual(neighbours(list, 5), { prev: null, next: null });
+});
+
+test('suggestions: players by name (best TASes first), then maps by number or author', () => {
+  const maps = buildMaps(raw);
+  assert.deepEqual(suggestions(maps, ''), []);
+  const arne = suggestions(maps, 'arn');
+  assert.equal(arne[0].type, 'player');
+  assert.equal(arne[0].name, 'Arne');
+  assert.equal(arne[0].wr, 2);
+  const byNum = suggestions(maps, '76');
+  assert.ok(byNum.some((x) => x.type === 'map' && x.m.id === 76));
+  assert.ok(suggestions(maps, 'a1').some((x) => x.type === 'map' && x.m.id === 1)); // author
+  assert.equal(suggestions(maps, 'a', 1).length, 1);
 });

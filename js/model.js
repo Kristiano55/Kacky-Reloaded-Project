@@ -90,6 +90,24 @@ export function latestRuns(maps, { ed = 0, dates = {}, videos = [], n = 5 } = {}
 /** Runner names of a run's `by` ("A, B" = a collab between A and B). */
 export const runnersOf = (by) => String(by ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 
+/** Search suggestions: players (TAS runners and human WR holders) whose name contains q, then maps that match
+ *  by number, name or author (the same rules as the grid search). Runners with more best TASes come first. */
+export function suggestions(maps, q, limit = 8) {
+  q = String(q || '').trim().toLowerCase();
+  if (!q) return [];
+  const people = new Map(); // name → { tas: best TASes, wr: human WRs }
+  const add = (n, k) => { const p = people.get(n) || { name: n, tas: 0, wr: 0, runs: 0 }; p[k]++; people.set(n, p); };
+  for (const m of maps) {
+    m.runs.forEach((r, i) => runnersOf(r.by).forEach((n) => add(n, i === 0 ? 'tas' : 'runs')));
+    if (m.wr?.by) add(m.wr.by, 'wr');
+  }
+  const players = [...people.values()].filter((p) => p.name.toLowerCase().includes(q))
+    .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || b.tas - a.tas || b.wr - a.wr || a.name.localeCompare(b.name))
+    .slice(0, Math.min(limit, /^#?\d+$/.test(q) ? 2 : 4)).map((p) => ({ type: 'player', ...p }));
+  const ms = filterMaps(maps, { q }).slice(0, limit - players.length).map((m) => ({ type: 'map', m }));
+  return [...players, ...ms];
+}
+
 /** Share of a run credited to each runner: 1 solo, 0.5 each for a two-runner collab, and so on. */
 export const shareOf = (by) => 1 / Math.max(1, runnersOf(by).length);
 
