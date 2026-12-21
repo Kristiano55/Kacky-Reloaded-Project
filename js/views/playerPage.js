@@ -9,39 +9,60 @@ import { tags, videoGrid, copyButton, pageButtons, meter, icon } from '../html.j
 const plural = (n, word, many = word + 's') => `${n} ${n === 1 ? word : many}`;
 const gapOf = (x) => (x.m.wr ? x.r.t - x.m.wr.t : null);
 
-// the runs table's edition filter and sort; reset when another player's page opens
-const view = { name: null, ed: 0, sort: 'id' };
+// the runs table's edition filter and sort; reset when another player's page opens.
+// Click a column header to sort by it; click it again to flip the order.
+const view = { name: null, ed: 0, sort: 'id', desc: false };
 const SORTS = {
-  id: ['Map #', (a, b) => a.m.id - b.m.id],
-  gain: ['Biggest gain vs WR', (a, b) => (gapOf(a) ?? 1e12) - (gapOf(b) ?? 1e12)],
-  rank: ['Best first', (a, b) => (a.rank > 1) - (b.rank > 1) || a.m.id - b.m.id],
-  time: ['Shortest time', (a, b) => a.r.t - b.r.t],
+  id: ['Map', (a, b) => a.m.id - b.m.id],
+  time: ['Time', (a, b) => a.r.t - b.r.t],
+  gap: ['vs WR', (a, b) => (gapOf(a) ?? 1e12) - (gapOf(b) ?? 1e12)], // biggest gain first
+};
+const sorted = (list) => {
+  const by = SORTS[view.sort][1];
+  return list.sort((a, b) => (view.desc ? -by(a, b) : by(a, b)) || a.m.id - b.m.id);
 };
 
 const runRow = (x) => {
   const g = gapOf(x);
   return `<tr class="click" data-action="map" data-id="${x.m.id}" style="--c:${edColor(x.m.ed)}"><td class="pr-map"><b style="color:${edColor(x.m.ed)}">KR${x.m.ed}</b> #${x.m.id}</td>
-    <td class="mono">${fmt(x.r.t)}</td><td>${x.rank === 1 ? '<span class="tag r-great">Best</span>' : '<span class="tag r-meh" title="A faster TAS has been uploaded on this map">Outdated</span>'}</td>
+    <td class="mono">${fmt(x.r.t)}</td>
     <td class="mono ${g < 0 ? 'neg' : 'pos'}">${g == null ? '—' : fmtGap(g)}</td><td>${tags(x.m, 'margin:0')}</td></tr>`;
 };
 
+function table(list) {
+  const th = (k) => {
+    const on = view.sort === k, dir = on ? (view.desc ? 'descending' : 'ascending') : 'none';
+    return `<th aria-sort="${dir}"><button class="th-sort ${on ? 'on' : ''}" data-action="pfsort" data-sort="${k}">${SORTS[k][0]}<span aria-hidden="true">${on ? (view.desc ? ' ▼' : ' ▲') : ''}</span></button></th>`;
+  };
+  return `<div class="tw" tabindex="0"><table><tr>${th('id')}${th('time')}${th('gap')}<td></td></tr>${list.map(runRow).join('')}</table></div>`;
+}
+
 function runsSection(runs) {
-  const count = (e) => runs.filter((x) => x.m.ed === e).length;
-  const eds = EDITIONS.filter(count);
+  const best = runs.filter((x) => x.rank === 1);
+  const count = (e) => best.filter((x) => x.m.ed === e).length;
+  const eds = EDITIONS.filter((e) => runs.some((x) => x.m.ed === e));
   if (view.ed && !eds.includes(view.ed)) view.ed = 0;
-  const shown = runs.filter((x) => !view.ed || x.m.ed === view.ed).sort(SORTS[view.sort][1]);
+  const inEd = (x) => !view.ed || x.m.ed === view.ed;
+  const top = sorted(best.filter(inEd)), old = sorted(runs.filter((x) => x.rank > 1 && inEd(x)));
   const chip = (e, label, n) => `<button class="chip ${view.ed === e ? 'on' : ''}" aria-pressed="${view.ed === e}" data-action="pfed" data-ed="${e}" style="--c:${edColor(e)}">${label} <small>${n}</small></button>`;
-  return `<div class="pr-bar"><h3>TAS runs</h3>
-      <div class="parts pr-eds" role="group" aria-label="Edition">${chip(0, 'All', runs.length)}${eds.map((e) => chip(e, 'KR' + e, count(e))).join('')}</div>
-      <select id="pf-sort" aria-label="Sort runs">${Object.entries(SORTS).map(([k, [label]]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
-    <div class="tw" tabindex="0"><table><tr><th>Map</th><th>Time</th><th>Status</th><th>vs WR</th><td></td></tr>${shown.map(runRow).join('')}</table></div>`;
+  return `<div class="pr-bar"><h3>Best TASes</h3>
+      <div class="parts pr-eds" role="group" aria-label="Edition">${chip(0, 'All', best.length)}${eds.map((e) => chip(e, 'KR' + e, count(e))).join('')}</div></div>
+    ${top.length ? table(top) : `<p class="muted">No best TASes${view.ed ? ' in KR' + view.ed : ''}.</p>`}
+    ${old.length ? `<details class="older" ${view.oldOpen ? 'open' : ''}><summary>Old · ${old.length} outdated run${old.length > 1 ? 's' : ''} (a faster TAS exists)</summary>${table(old)}</details>` : ''}`;
 }
 
 function drawRuns(runs) {
   const box = $('#pf-runs');
   if (!box) return;
   box.innerHTML = runsSection(runs);
-  $('#pf-sort').addEventListener('change', (e) => { view.sort = e.target.value; drawRuns(runs); });
+  box.querySelector('.older')?.addEventListener('toggle', (e) => { view.oldOpen = e.target.open; });
+}
+
+/** Column header click (data-action="pfsort", wired in main.js): sort by it, or flip the order. */
+export function pickSort(k) {
+  if (!SORTS[k]) return;
+  if (view.sort === k) view.desc = !view.desc; else Object.assign(view, { sort: k, desc: false });
+  drawRuns(playerSummary(store.maps, view.name).runs);
 }
 
 /** Edition filter for the runs table (data-action="pfed", wired in main.js). */
@@ -52,7 +73,7 @@ export function pickEdition(ed) {
 
 export function showPlayerPage(name) {
   const { runs, tops, credit: best, wrs, saved, perEdition } = playerSummary(store.maps, name);
-  if (view.name !== name) Object.assign(view, { name, ed: 0, sort: 'id' });
+  if (view.name !== name) Object.assign(view, { name, ed: 0, sort: 'id', desc: false, oldOpen: false });
   const cuts = (k) => credit(tops.filter((x) => x.m.cut === k).reduce((s, x) => s + x.share, 0));
   const maxEd = Math.max(1, ...perEdition.map((x) => x.n));
   const main = [...perEdition].sort((a, b) => b.n - a.n)[0]?.e || 0; // their busiest edition colours the page
@@ -78,7 +99,7 @@ export function showPlayerPage(name) {
   <div class="tags" style="margin-top:12px"><span class="tag cut-normal">${cuts('Normal cut')} Normal cuts</span><span class="tag cut-uber">${cuts('Uber')} Ubers</span><span class="tag cut-noseboost">${cuts('Noseboost')} Noseboosts</span></div>
   </div>
   ${perEdition.length ? `<div class="m-sec"><h3>By edition</h3>${perEdition.map((x) => `<button class="edbar" data-action="pfed" data-ed="${x.e}" title="Show KR${x.e} runs"><b style="color:${edColor(x.e)}">KR${x.e}</b><div style="--c:${edColor(x.e)}">${meter(x.n / maxEd, `TAS runs in KR${x.e}`, { text: `${credit(x.n)} best TASes` })}</div><span class="mono">${credit(x.n)}</span></button>`).join('')}</div>` : ''}
-  <div class="m-sec" id="pf-runs">${runs.length ? '' : '<h3>TAS runs</h3><p class="muted">No TAS runs.</p>'}</div>
+  <div class="m-sec" id="pf-runs">${runs.length ? '' : '<h3>Best TASes</h3><p class="muted">No TAS runs.</p>'}</div>
   ${videos.length ? `<div class="m-sec"><h3>Videos</h3>${videoGrid(videos, 'vgrid')}</div>` : ''}
   ${wrs.length ? `<div class="m-sec"><h3>Human world records</h3><div class="links">${wrs.map((m) => `<button class="btn" data-action="map" data-id="${m.id}">KR${m.ed} #${m.id} · ${fmt(m.wr.t)}</button>`).join('')}</div></div>` : ''}`;
   if (runs.length) drawRuns(runs);

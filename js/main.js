@@ -21,7 +21,7 @@ import { renderLatest, selectLatest } from './views/latest.js';
 import { renderStats } from './views/stats.js';
 import { renderVideos } from './views/videos.js';
 import { showMapPage, toggleInputs } from './views/mapPage.js';
-import { showPlayerPage, pickEdition } from './views/playerPage.js';
+import { showPlayerPage, pickEdition, pickSort } from './views/playerPage.js';
 import { startLive } from './live.js';
 
 const load = (f, d) => fetch(f).then((r) => (r.ok ? r.json() : d)).catch(() => d);
@@ -85,6 +85,7 @@ const actions = {
   },
   clear: () => { $('#q').value = ''; $('#filter').value = 'all'; update({ q: '', filter: 'all' }); },
   pfed: (el) => { pickEdition(+el.dataset.ed); $('#pf-runs')?.scrollIntoView({ block: 'start', behavior: REDUCED_MOTION ? 'auto' : 'smooth' }); },
+  pfsort: (el) => pickSort(el.dataset.sort),
   dlmap: (el) => countdown($('#modal'), () => save(el.getAttribute('href'), el.getAttribute('download'))),
   zip: async () => {
     const ed = state.ed;

@@ -168,7 +168,8 @@ dialog.wide{width:min(1100px,96vw)}
 .pr-bar h3{margin:0}
 .pr-eds .chip small{font:500 11px var(--mono);opacity:.7;margin-left:2px}
 .pr-eds .chip.on{background:var(--c);color:#07080c}
-#pf-sort{margin-left:auto}
+.th-sort{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.th-sort:hover,.th-sort.on{color:var(--tx)}
 .pr-map{border-left:3px solid var(--c)}
 button.edbar{width:100%;background:none;border:0;color:inherit;font:inherit;padding:4px 6px;border-radius:8px;cursor:pointer;text-align:left}
 button.edbar:hover{background:#151925}
