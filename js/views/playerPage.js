@@ -14,14 +14,14 @@ const view = { name: null, ed: 0, sort: 'id' };
 const SORTS = {
   id: ['Map #', (a, b) => a.m.id - b.m.id],
   gain: ['Biggest gain vs WR', (a, b) => (gapOf(a) ?? 1e12) - (gapOf(b) ?? 1e12)],
-  rank: ['Rank', (a, b) => a.rank - b.rank || a.m.id - b.m.id],
+  rank: ['Best first', (a, b) => (a.rank > 1) - (b.rank > 1) || a.m.id - b.m.id],
   time: ['Shortest time', (a, b) => a.r.t - b.r.t],
 };
 
 const runRow = (x) => {
   const g = gapOf(x);
   return `<tr class="click" data-action="map" data-id="${x.m.id}" style="--c:${edColor(x.m.ed)}"><td class="pr-map"><b style="color:${edColor(x.m.ed)}">KR${x.m.ed}</b> #${x.m.id}</td>
-    <td class="mono">${fmt(x.r.t)}</td><td class="mono">${x.rank === 1 ? '<span class="tag r-great">#1</span>' : '#' + x.rank}</td>
+    <td class="mono">${fmt(x.r.t)}</td><td>${x.rank === 1 ? '<span class="tag r-great">Best</span>' : '<span class="tag r-meh" title="A faster TAS has been uploaded on this map">Outdated</span>'}</td>
     <td class="mono ${g < 0 ? 'neg' : 'pos'}">${g == null ? '—' : fmtGap(g)}</td><td>${tags(x.m, 'margin:0')}</td></tr>`;
 };
 
@@ -34,7 +34,7 @@ function runsSection(runs) {
   return `<div class="pr-bar"><h3>TAS runs</h3>
       <div class="parts pr-eds" role="group" aria-label="Edition">${chip(0, 'All', runs.length)}${eds.map((e) => chip(e, 'KR' + e, count(e))).join('')}</div>
       <select id="pf-sort" aria-label="Sort runs">${Object.entries(SORTS).map(([k, [label]]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
-    <div class="tw" tabindex="0"><table><tr><th>Map</th><th>Time</th><th>Rank</th><th>vs WR</th><td></td></tr>${shown.map(runRow).join('')}</table></div>`;
+    <div class="tw" tabindex="0"><table><tr><th>Map</th><th>Time</th><th>Status</th><th>vs WR</th><td></td></tr>${shown.map(runRow).join('')}</table></div>`;
 }
 
 function drawRuns(runs) {
