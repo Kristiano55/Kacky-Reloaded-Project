@@ -98,8 +98,11 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 .mnav{position:absolute;right:60px;top:16px;z-index:3;display:flex;gap:6px}
 .mnav .x{position:static}
 .x:disabled{opacity:.35;cursor:default;border-color:var(--line2)}
-.gh{display:flex;align-items:center;gap:10px;margin:0 0 14px;min-height:32px}
+.gh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;min-height:32px}
+.gh-zip{margin-left:auto}
+.gh-zip+.gh-rand{margin-left:0}
 .gh-rand{margin-left:auto}
+.btn:disabled{opacity:.6;cursor:progress}
 .m-sec{padding:20px 24px}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}

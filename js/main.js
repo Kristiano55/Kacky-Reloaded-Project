@@ -14,7 +14,8 @@ import { buildMaps, allVideos, filterMaps } from './model.js';
 import { $, state, store, REDUCED_MOTION } from './store.js';
 import { readUrl, writeUrl, routePage, registerPages, openMap, openPlayer, onPageClosed, swapMap, pageInUrl } from './router.js';
 import { renderHeader, renderHeroStats, markChips } from './views/overview.js';
-import { renderGrid } from './views/grid.js';
+import { renderGrid, renderHead } from './views/grid.js';
+import { downloadEdition } from './download.js';
 import { renderLatest, selectLatest } from './views/latest.js';
 import { renderStats } from './views/stats.js';
 import { renderVideos } from './views/videos.js';
@@ -82,6 +83,13 @@ const actions = {
     if (list.length) openMap(list[Math.floor(Math.random() * list.length)].id);
   },
   clear: () => { $('#q').value = ''; $('#filter').value = 'all'; update({ q: '', filter: 'all' }); },
+  zip: async () => {
+    const ed = state.ed;
+    if (!ed) return;
+    const { ok, missing } = await downloadEdition(ed, store.maps.filter((m) => m.ed === ed), () => state.view === 'maps' && renderHead());
+    if (!ok) $('#gridHead').insertAdjacentHTML('beforeend', '<span class="muted" role="status">Download failed. Please try again later.</span>');
+    else if (missing.length) $('#gridHead').insertAdjacentHTML('beforeend', `<span class="muted" role="status">${missing.length} map${missing.length > 1 ? 's' : ''} could not be fetched (listed in missing.txt).</span>`);
+  },
   close: () => $('#modal').close(),
   back: () => history.back(),
 };
