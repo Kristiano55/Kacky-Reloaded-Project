@@ -96,6 +96,14 @@
   "outdated": false
  },
  {
+  "map": 34,
+  "url": "https://youtu.be/TsO0_-f6jwY",
+  "title": "Mini UBER on Kacky Reloaded 34! (-18.762) [TAS]",
+  "runner": "Razzer",
+  "forTas": 6.458,
+  "outdated": false
+ },
+ {
   "map": 36,
   "url": "https://youtu.be/brSrKJhUuo0",
   "title": "",
@@ -168,6 +176,14 @@
   "outdated": false
  },
  {
+  "map": 83,
+  "url": "https://medal.tv/games/trackmania/clips/1BKta9qPCdOqjWmPdY0",
+  "title": "[TAS] kr83 07.939 (-02.520)",
+  "runner": "LckerBierchen",
+  "forTas": 7.939,
+  "outdated": false
+ },
+ {
   "map": 87,
   "url": "https://medal.tv/games/trackmania/clips/nYgfixotyRIkB_91V?invite=cr-MSw2dTEsNTg2NTA4NTgw",
   "title": "",
@@ -184,11 +200,35 @@
   "outdated": false
  },
  {
+  "map": 107,
+  "url": "https://youtu.be/Yp51N7c6lbc",
+  "title": "[TAS] Kacky Reloaded #107 in 8.347 (-8.203 WR)",
+  "runner": "Blev_TM",
+  "forTas": 8.347,
+  "outdated": false
+ },
+ {
+  "map": 115,
+  "url": "https://youtu.be/fdRgNYGIRDU",
+  "title": "[TAS] Kacky Reloaded #115 in 8.434 (-6.152 WR)",
+  "runner": "Mumu_Didi",
+  "forTas": 8.434,
+  "outdated": false
+ },
+ {
   "map": 122,
   "url": "https://medal.tv/games/trackmania/clips/nYhZoRXntnlwrBRAk?invite=cr-MSxXVkcsNTg2NTA4NTgw",
   "title": "",
   "runner": "LckerBierchen",
   "forTas": 10.396,
+  "outdated": false
+ },
+ {
+  "map": 149,
+  "url": "https://youtu.be/nzzV3KOD3Ww",
+  "title": "[TAS] Kacky Reloaded #149 in 6.954 (-9.416 WR ; -0.438 TAS)",
+  "runner": "Mumu_Didi",
+  "forTas": 6.954,
   "outdated": false
  },
  {
@@ -216,6 +256,14 @@
   "outdated": false
  },
  {
+  "map": 177,
+  "url": "https://streamable.com/hznq6e",
+  "title": "[TAS] Kacky Reloaded #177 (-2.921 WR)",
+  "runner": "Bluefox",
+  "forTas": 6.33,
+  "outdated": false
+ },
+ {
   "map": 186,
   "url": "https://youtu.be/TtoQQnMkPpg",
   "title": "",
@@ -229,6 +277,22 @@
   "title": "[TAS] Kacky Reloaded #214 in 15.645 (-12.261 WR)",
   "runner": "",
   "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 215,
+  "url": "https://streamable.com/5z9ybd",
+  "title": "Kacky Reloaded #215 11.117 (-3.731 WR)",
+  "runner": "Kristiano",
+  "forTas": 11.117,
+  "outdated": false
+ },
+ {
+  "map": 225,
+  "url": "https://youtu.be/MJB4fjoF1FI",
+  "title": "[TAS] Kacky Reloaded #225 in 8.374 (-5.145 WR)",
+  "runner": "Mumu_Didi",
+  "forTas": 8.374,
   "outdated": false
  },
  {
@@ -264,11 +328,35 @@
   "outdated": false
  },
  {
+  "map": 246,
+  "url": "https://streamable.com/nv1gq2",
+  "title": "Kacky Reloaded #246 10.585 (-1.244 WR)",
+  "runner": "Kristiano",
+  "forTas": 10.585,
+  "outdated": false
+ },
+ {
   "map": 251,
   "url": "https://medal.tv/games/trackmania/clips/njCIVqCVTZwXsjhG_",
   "title": "[TAS] kr251 16.257 (-10.033)",
   "runner": "LckerBierchen",
   "forTas": 16.257,
+  "outdated": false
+ },
+ {
+  "map": 252,
+  "url": "https://medal.tv/games/trackmania/clips/1BQl0lboSUrVYSaMHT3",
+  "title": "[TAS] kr252 08.038 (-14.300 + collision view)",
+  "runner": "LckerBierchen",
+  "forTas": 8.038,
+  "outdated": false
+ },
+ {
+  "map": 257,
+  "url": "https://streamable.com/9o0iub",
+  "title": "Kacky Reloaded #257 9.141 (-9.582 WR)",
+  "runner": "Kristiano",
+  "forTas": 9.141,
   "outdated": false
  },
  {
@@ -368,11 +456,35 @@
   "outdated": false
  },
  {
+  "map": 376,
+  "url": "https://streamable.com/wkl4ua",
+  "title": "Kacky Reloaded #376 8.385 (-17.039 WR)",
+  "runner": "Kristiano",
+  "forTas": 8.385,
+  "outdated": false
+ },
+ {
   "map": 377,
   "url": "https://youtu.be/K1crIUQrr5M",
   "title": "[TAS] Kacky Reloaded #377 in 8.381 (-16.463 WR)",
   "runner": "",
   "forTas": null,
+  "outdated": false
+ },
+ {
+  "map": 378,
+  "url": "https://streamable.com/4rpwz7",
+  "title": "Kacky Reloaded #378 23.018 (-1.62 WR)",
+  "runner": "Kristiano",
+  "forTas": 23.018,
+  "outdated": false
+ },
+ {
+  "map": 379,
+  "url": "https://medal.tv/games/trackmania/clips/1BL2MJSz6XOmgSsg7nl",
+  "title": "[TAS] kr379 17.712 (-30.283)",
+  "runner": "LckerBierchen",
+  "forTas": 17.712,
   "outdated": false
  },
  {
@@ -401,11 +513,11 @@
  },
  {
   "map": 398,
-  "url": "https://youtu.be/ripwzoIxCyA",
-  "title": "",
-  "runner": "Thoman",
-  "forTas": 10.654,
-  "outdated": true
+  "url": "https://streamable.com/vn3eo0",
+  "title": "Kacky Reloaded #398 10.232 (-0.422 TAS)",
+  "runner": "Kristiano",
+  "forTas": 10.232,
+  "outdated": false
  },
  {
   "map": 406,
@@ -473,19 +585,19 @@
  },
  {
   "map": 454,
-  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1574826148930650202",
-  "title": "KR #454 (Razzer, Discord upload)",
+  "url": "https://youtu.be/0oQibE3EW1M",
+  "title": "HUGE CUT on Kacky Reloaded 454! (-11.589) [TAS]",
   "runner": "Razzer",
-  "forTas": 11.43,
-  "outdated": true
+  "forTas": 11.15,
+  "outdated": false
  },
  {
   "map": 460,
-  "url": "https://youtu.be/TOWEmq9az5w",
-  "title": "",
+  "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1584363101845987510",
+  "title": "KR #460 11.901 (Razzer, Discord upload)",
   "runner": "Razzer",
-  "forTas": 12.108,
-  "outdated": true
+  "forTas": 11.901,
+  "outdated": false
  },
  {
   "map": 471,
@@ -557,6 +669,14 @@
   "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #496",
   "runner": "Sneak",
   "forTas": 14.623,
+  "outdated": false
+ },
+ {
+  "map": 497,
+  "url": "https://youtu.be/huQQtl-IqG0",
+  "title": "[TAS] Kacky Reloaded #497 in 8.152 (-3.984 WR)",
+  "runner": "Mumu_Didi",
+  "forTas": 8.152,
   "outdated": false
  },
  {
