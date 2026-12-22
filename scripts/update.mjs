@@ -9,7 +9,7 @@ import { replayDates, categoryDates } from './lib/dates.mjs';
 import { newRuns, buildPayload, postWebhook } from './lib/discord.mjs';
 import { runRows, runsEvent, postSheet } from './lib/sheet.mjs';
 import { tmioGet, tmtasGet, isWrResponse } from './lib/http.mjs';
-import { guardRuns, unposted, remember } from './lib/guards.mjs';
+import { guardRuns, unposted, toRetry, remember } from './lib/guards.mjs';
 import { replayId, parseLeaderboard, isFullSweep, replaysSince, newUploads, mapsToCheck, trackMapId, wrQueue, wrEntry, campaignMaps, wrDue, runMode, keepListedDates } from './lib/update.mjs';
 
 const CLUB = 3074;
@@ -181,20 +181,24 @@ if (mode.tas) {
   // Gap vs WR uses the last saved WRs. Webhook URL only from the env; a failure never fails the job.
   // Runs already posted are remembered in .state (Actions cache, saved even when the job fails),
   // so a run whose tas.json commit was lost is not posted a second time.
-  const fresh = unposted(newRuns(tasBefore, tas), tstate.posted);
+  // A failed post is remembered too (tstate.unsent) and tried again next run: tas.json already lists the run by then.
+  const retry = toRetry(tstate.unsent, tas);
+  const found = unposted(newRuns(tasBefore, tas), [...(tstate.posted || []), ...retry.map((f) => f.run.id)]);
+  const fresh = [...retry, ...found];
   const hook = process.env.DISCORD_TAS_WEBHOOK;
-  console.log(`Discord: ${fresh.length} new TAS runs`);
+  console.log(`Discord: ${found.length} new TAS runs${retry.length ? `, ${retry.length} to try again` : ''}`);
   if (!hook) console.log('Discord: no webhook set');
   else if (fresh.length) {
     const body = buildPayload(fresh, { maps, tas, wr: await readJson('data/wr.json', {}) });
     if (body && await postWebhook(hook, body)) {
       tstate.posted = remember(tstate.posted, fresh.map((f) => f.run.id));
-      await writeFile('.state/tmtas_state.json', JSON.stringify(tstate));
-    }
+      delete tstate.unsent;
+    } else tstate.unsent = Object.fromEntries(fresh.map((f) => [f.run.id, tstate.unsent?.[f.run.id] ?? Date.now()]));
+    await writeFile('.state/tmtas_state.json', JSON.stringify(tstate));
   }
   // Same runs to the Google Sheet's Alerts tab (SHEET_WEBHOOK). Independent of Discord; never fails the job.
-  if (fresh.length && process.env.SHEET_WEBHOOK) {
-    await postSheet(process.env.SHEET_WEBHOOK, runsEvent(runRows(fresh, { maps, tas, wr: await readJson('data/wr.json', {}) })));
+  if (found.length && process.env.SHEET_WEBHOOK) {
+    await postSheet(process.env.SHEET_WEBHOOK, runsEvent(runRows(found, { maps, tas, wr: await readJson('data/wr.json', {}) })));
   }
 }
 

@@ -27,6 +27,13 @@ export const unposted = (fresh, posted) => {
   return (fresh || []).filter((f) => !seen.has(f.run.id));
 };
 
+/** Runs whose Discord post failed (`waiting`: replay id -> ms of the first try) that are still listed in `tas` and
+ *  under a day old, so the next run tries them again. After a day it's old news: dropped. */
+export function toRetry(waiting, tas, now = Date.now()) {
+  return Object.entries(tas || {}).flatMap(([uid, runs]) => runs.map((run) => ({ uid, run })))
+    .filter((f) => now - (waiting?.[f.run.id] ?? 0) < 86_400_000);
+}
+
 /** Adds ids to the posted list, keeping only the newest `max` so the state file stays small. */
 export const remember = (posted, ids, max = 5000) => [...new Set([...(posted || []), ...ids])].slice(-max);
 

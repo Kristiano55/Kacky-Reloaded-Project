@@ -7,6 +7,11 @@ import {
 
 const DAY = 86400;
 
+test('parseLeaderboard rebuilds the replay link from its id, never keeping the address it was given', () => {
+  const [run] = parseLeaderboard({ records: [{ name: 'X', time_ms: 900, replay_url: 'javascript:alert(1)?id=5' }] });
+  assert.equal(run.replay, 'https://tmtas.exchange/api/replay?id=5');
+});
+
 test('parseLeaderboard turns records into runs, null when the answer has no records list', () => {
   const j = {
     categories: [{ id: 1, name: 'Unrestricted' }],

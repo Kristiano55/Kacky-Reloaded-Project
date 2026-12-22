@@ -107,6 +107,7 @@ const actions = {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-player], [data-action]');
   if (!el) return;
+  if ((e.ctrlKey || e.metaKey || e.shiftKey) && e.target.closest('a[href]')) return; // new tab / window: leave it to the browser
   if (el.dataset.player != null) { e.preventDefault(); openPlayer(el.dataset.player); return; }
   const run = actions[el.dataset.action];
   if (run) { e.preventDefault(); run(el); }

@@ -3,16 +3,16 @@
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { COL } from './lib/discord.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright'); // also found via NODE_PATH (global install)
 
 const root = pathToFileURL(process.cwd() + '/').href;
-const ED = ['#ffffff', '#5bff8a', '#3da5ff', '#ff4d6d', '#b06bff', '#ffc83d', '#35e0ff'];
 const PICK = [1, 120, 190, 270, 340, 420, 500]; // one map from each edition
 const maps = JSON.parse(readFileSync('data/maps.json', 'utf8'));
 const strips = PICK.map((id, i) => {
   const m = maps.find((x) => x.id === id);
-  return `<div class="s" style="--c:${ED[(m?.ed || i + 1) - 1]};background-image:url(${root}thumbs/${id}.webp)"><b>KR${m?.ed || i + 1}</b></div>`;
+  return `<div class="s" style="--c:${COL[m?.ed || i + 1]};background-image:url(${root}thumbs/${id}.webp)"><b>KR${m?.ed || i + 1}</b></div>`;
 }).join('');
 
 const html = `<!DOCTYPE html><html><head><style>

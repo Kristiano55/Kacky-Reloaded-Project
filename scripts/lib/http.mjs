@@ -7,14 +7,15 @@ export const TMTAS_TIMEOUT_MS = 20_000;
 const { AbortSignal } = globalThis;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Trackmania.io: only a 2xx JSON object without `error` counts. 429 waits as long as the API asks;
+// Trackmania.io: only a 2xx JSON object without `error` counts. 429 waits as long as the API asks, at most a minute
+// (a longer wait would outlast the job, which then loses its progress);
 // anything else (error page, bad JSON, network error, timeout) waits 5 s. Throws after `tries`.
 export async function tmioGet(path, { fetch = globalThis.fetch, sleep = wait, tries = 8, timeoutMs = TMIO_TIMEOUT_MS, ua = UA } = {}) {
   for (let i = 0; i < tries; i++) {
     let ms = 5000;
     try {
       const res = await fetch(TMIO + path, { headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(timeoutMs) });
-      if (res.status === 429) ms = (Number(res.headers.get('retry-after')) || 10) * 1000 + 500;
+      if (res.status === 429) ms = Math.min(Number(res.headers.get('retry-after')) || 10, 60) * 1000 + 500;
       else if (res.ok) {
         const j = await res.json().catch(() => null);
         if (j && typeof j === 'object' && !Array.isArray(j) && !j.error) return j;

@@ -55,6 +55,7 @@ export function readUrl({ filters, sorts }) {
 // ---- map / player pages as history steps ----
 // depth: how many pages deep (for the Back button); pushed: history entries this site added
 // (closing undoes only those, so a visitor arriving from a shared link is never sent off the site).
+// Both are kept in each history entry, so they stay right after Back, Forward and a reload.
 let depth = 0, pushed = 0, ignorePop = false, closingByNav = false;
 export const canGoBack = () => depth > 1 && pushed > 0;
 
@@ -64,11 +65,14 @@ export function routePage(initial = false) {
   // a link to a map that doesn't exist (?map=999) closes the page instead of leaving the last one up
   const shown = map != null ? /^\d+$/.test(map) && pages.map(+map) !== false : player != null ? (pages.player(player), true) : false;
   if (!shown && $('#modal').open) { closingByNav = true; $('#modal').close(); }
-  if (initial && shown) { depth = 1; pushed = 0; }
+  if (initial && shown) {
+    ({ depth = 1, pushed = 0 } = history.state || {});
+    history.replaceState({ depth, pushed }, '', location.href);
+  }
 }
 
 function push(url) {
-  if (location.pathname + location.search + location.hash !== url) { history.pushState({ page: true }, '', url); pushed++; depth++; }
+  if (location.pathname + location.search + location.hash !== url) { pushed++; depth++; history.pushState({ depth, pushed }, '', url); }
 }
 export function openMap(id) { push(viewQuery({ map: id })); pages.map(id); }
 /** Step to another map from an open map page: replaces the URL, so Back still closes the page. */
@@ -77,7 +81,7 @@ export function openPlayer(name) { push(viewQuery({ player: name })); pages.play
 
 window.addEventListener('popstate', () => {
   if (ignorePop) { ignorePop = false; history.replaceState(null, '', viewQuery()); return; }
-  pushed = Math.max(0, pushed - 1); depth = Math.max(0, depth - 1);
+  ({ depth = 0, pushed = 0 } = history.state || {});
   routePage();
 });
 

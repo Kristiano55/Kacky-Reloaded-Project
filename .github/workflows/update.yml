@@ -29,7 +29,7 @@ permissions:
 # They keep separate run-state caches (tas-state-*, wr-state-*); each job writes only its own .state files.
 
 jobs:
-  # New TAS runs: fast check, committed and deployed within minutes
+  # New TAS runs: fast check, committed and live within minutes
   tas:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -45,6 +45,8 @@ jobs:
       missing: ${{ steps.need.outputs.missing }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main   # a run that waited in the queue must not start from the older commit it was queued with
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
@@ -103,8 +105,17 @@ jobs:
           n=0
           for id in $old; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" --silent && n=$((n+1)); done
           echo "deleted $n old run-state cache copies"
+      - name: Any replays without extracted inputs?
+        id: need
+        run: |
+          n=$(node -e "const fs=require('fs');const t=JSON.parse(fs.readFileSync('data/tas.json'));console.log(Object.values(t).flat().filter(r=>!fs.existsSync('data/inputs/'+r.id+'.txt')).length)")
+          echo "missing=$n" >> "$GITHUB_OUTPUT"; echo "$n replays need inputs"
       - name: Commit data (only when records actually changed)
         id: commit
+        env:
+          # Cloudflare builds the site on every push, 500 a month on the free plan. When inputs are still to be extracted,
+          # save_inputs pushes a second commit a minute later: skip the build of this one.
+          SKIP: ${{ steps.need.outputs.missing != '0' && '[CF-Pages-Skip] ' || '' }}
         run: |
           git config user.name "kacky-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -112,16 +123,11 @@ jobs:
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "no data changes"; exit 0; fi
           echo "{\"at\":\"$(date -u +%FT%TZ)\"}" > data/updated.json && git add data/updated.json
           summary=$(git diff --cached --name-only | sed 's#data/##' | sed 's#inputs/.*#inputs#' | sort -u | paste -sd, -)
-          git commit -m "data: $summary"
+          git commit -m "${SKIP}data: $summary"
           # data files are regenerated every run, so on a clash with a concurrent data commit keep this run's copy
           git pull --rebase -X theirs origin main
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
-      - name: Any replays without extracted inputs?
-        id: need
-        run: |
-          n=$(node -e "const fs=require('fs');const t=JSON.parse(fs.readFileSync('data/tas.json'));console.log(Object.values(t).flat().filter(r=>!fs.existsSync('data/inputs/'+r.id+'.txt')).length)")
-          echo "missing=$n" >> "$GITHUB_OUTPUT"; echo "$n replays need inputs"
 
   # Replays are files uploaded by strangers, so they are opened in a job that can't write to the repo and gets no secrets.
   # Its result is plain text that save_inputs checks line by line before committing it.
@@ -150,15 +156,14 @@ jobs:
       - id: pack
         run: node scripts/inputs.mjs pack data/inputs
 
+  # Always runs after an extraction, even a failed one: the tas job's commit skipped its Cloudflare build, this one makes it.
   save_inputs:
-    needs: extract
-    if: needs.extract.outputs.pack != ''
+    needs: [tas, extract]
+    if: ${{ !cancelled() && needs.extract.result != 'skipped' && (needs.tas.outputs.changed == 'true' || needs.extract.outputs.pack != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
-    outputs:
-      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -167,37 +172,29 @@ jobs:
         with:
           node-version: 22
       - name: Check and save the inputs
+        if: needs.extract.outputs.pack != ''
+        continue-on-error: true   # new times still go live without their inputs
         env:
           INPUTS_PACK: ${{ needs.extract.outputs.pack }}
         run: node scripts/inputs.mjs save
       - name: Commit inputs
-        id: commit
+        env:
+          TAS_CHANGED: ${{ needs.tas.outputs.changed }}
         run: |
           git config user.name "kacky-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/inputs
-          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git commit -m "data: inputs"
+          if git diff --cached --quiet; then
+            [ "$TAS_CHANGED" = true ] || exit 0
+            git commit --allow-empty -m "data: publish"
+          else
+            git commit -m "data: inputs"
+          fi
           git pull --rebase -X theirs origin main
           git push
-          echo "changed=true" >> "$GITHUB_OUTPUT"
 
-  deploy_tas:
-    needs: [tas, extract, save_inputs]
-    if: ${{ !cancelled() && (needs.tas.outputs.changed == 'true' || needs.save_inputs.outputs.changed == 'true') }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/deploy.yml
-    with:
-      full_checks: false
-      artifact_name: pages-tas
-    secrets:
-      SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
-      SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}
-
-  # Code pushes: full checks before deploying
+  # Data commits go live through Cloudflare Pages, which builds every push to main by itself (npm run pages).
+  # The old GitHub Pages address only shows a "we moved" notice, so it is redeployed on code pushes alone.
   deploy_push:
     if: github.event_name == 'push'
     permissions:
@@ -205,15 +202,8 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/deploy.yml
-    with:
-      full_checks: true
-      artifact_name: pages-push
-    secrets:
-      SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
-      SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}
 
-  # Slow WR sweep (Trackmania.io rate limits), right after the TAS check (it doesn't wait for the TAS deploy;
-  # the two deploys queue behind each other in deploy.yml's pages-deploy group).
+  # Slow WR sweep (Trackmania.io rate limits), right after the TAS check.
   # update.mjs --wr-only skips itself if the last sweep was <25 min ago.
   wr:
     needs: [tas]
@@ -226,8 +216,6 @@ jobs:
     concurrency:
       group: wr-sweep
       cancel-in-progress: false
-    outputs:
-      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -266,31 +254,14 @@ jobs:
             --jq '.actions_caches[3:][].id')
           for id in $old; do gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" --silent || true; done
       - name: Commit data (only when records actually changed)
-        id: commit
         run: |
           git config user.name "kacky-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data thumbs og 2>/dev/null || git add data thumbs 2>/dev/null || git add data
-          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "no data changes"; exit 0; fi
+          if git diff --cached --quiet; then echo "no data changes"; exit 0; fi
           echo "{\"at\":\"$(date -u +%FT%TZ)\"}" > data/updated.json && git add data/updated.json
           summary=$(git diff --cached --name-only | sed 's#data/##' | sed 's#inputs/.*#inputs#' | sort -u | paste -sd, -)
           git commit -m "data: $summary"
           # data files are regenerated every run, so on a clash with a concurrent data commit keep this run's copy
           git pull --rebase -X theirs origin main
           git push
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-
-  deploy_wr:
-    needs: wr
-    if: needs.wr.outputs.changed == 'true'
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/deploy.yml
-    with:
-      full_checks: false
-      artifact_name: pages-wr
-    secrets:
-      SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
-      SHEET_WEBHOOK_KEY: ${{ secrets.SHEET_WEBHOOK_KEY }}

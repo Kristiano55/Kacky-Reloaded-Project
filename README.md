@@ -9,14 +9,14 @@ A live TAS tracker for **Kacky Reloaded** (Trackmania 2020): all 525 maps from K
 ## How it works
 
 ```
-Trackmania.io ──┐                               ┌──► data/*.json ──► website (GitHub Pages)
+Trackmania.io ──┐                               ┌──► data/*.json ──► website (Cloudflare Pages)
 TMTAS Exchange ─┼─► scripts/update.mjs ─────────┤
 Google Sheet ───┘   scripts/gsheet_sync.mjs     └──► data/inputs/*.txt   (tools/extract, GBX.NET)
                          ▲                                   │
        .github/workflows/update.yml, every 10 min            └──► deploy: scripts/build_pages.mjs (share pages, sheet feeds)
 ```
 
-The data job commits only when a record actually changes; deploys run the checks, lint and tests first.
+The data job commits only when a record actually changes. Cloudflare Pages builds every push to main with `npm run pages`, which runs the syntax check, the tests and the data check first: if one fails, the last good site stays up. A new TAS makes two commits (times, then inputs); the first carries `[CF-Pages-Skip]` so only one build is used of the free plan's 500 a month.
 
 **What a visitor downloads:** `index.html`, one minified JS bundle, one minified stylesheet, one data file (`data/site.json`, preloaded) and self-hosted fonts, all from the same server. Card thumbnails are 640×180 WebP copies (`thumbs/`, made once per map by the data job) and load only as you scroll. The live TMTAS check on a map page is cached for 5 minutes.
 
@@ -74,7 +74,7 @@ Upload the replay to **[tmtas.exchange/upload](https://tmtas.exchange/upload)**.
 | What | Where | Free limit |
 |---|---|---|
 | Data job (TAS + WR refresh) and deploy | GitHub Actions (`update.yml`) | unlimited minutes on public repos |
-| Hosting | GitHub Pages | 1 GB site, 100 GB/month |
+| Hosting | Cloudflare Pages (kacky.pages.dev); the old GitHub Pages address only forwards there | 500 builds/month |
 | 10-min trigger (GitHub's own cron fires only every few hours) | Cloudflare Worker `kacky-cron` ([`worker/`](worker/README.md)) | 100k requests/day |
 | Backup trigger + sheet sync | Google Sheet watchdog ([`sheet/webhook.gs`](sheet/webhook.gs)): starts `update.yml` if nothing ran for 15 min, `stale.yml` hourly, re-enables both daily | Apps Script quotas (20k fetches/day) |
 | New-TAS and stale-data posts | Discord webhooks | — |
@@ -101,7 +101,7 @@ Site extras: open tabs refresh themselves (checked every 5 min) when new data de
 
 Google caches `IMPORTDATA` for ~1 h. To pick up new runs within 5 min: open the sheet, **Extensions → Apps Script**, paste `sheet/webhook.gs`, save, reload the sheet, then **Kacky → Install auto-refresh (every 5 min)**. It checks the site's `data/version.json` (a hash of the CSV feeds) and re-imports only when the feeds changed. No secret needed. **Kacky → Refresh feeds now** forces it.
 
-Optional webhook: **Deploy → New deployment → Web app** (Execute as: Me, Who has access: Anyone) and add the web app URL as the repo secret `SHEET_WEBHOOK`. Then each deploy refreshes the Maps tab instantly, and alerts are logged on an **Alerts** tab, newest first: new TAS runs (same as the Discord post) and stale-data alerts / recoveries. The tab keeps the newest 1000 rows. Without the secret nothing is sent. Keep the URL private, like the Discord webhook. To refuse posts from anyone else who gets hold of it, add a long random value as the repo secret `SHEET_WEBHOOK_KEY`, then paste the same value in the sheet under **Kacky → Set webhook key**.
+Optional webhook: **Deploy → New deployment → Web app** (Execute as: Me, Who has access: Anyone) and add the web app URL as the repo secret `SHEET_WEBHOOK`. Then alerts are logged on an **Alerts** tab, newest first: new TAS runs (same as the Discord post) and stale-data alerts / recoveries. The tab keeps the newest 1000 rows. Without the secret nothing is sent. Keep the URL private, like the Discord webhook. To refuse posts from anyone else who gets hold of it, add a long random value as the repo secret `SHEET_WEBHOOK_KEY`, then paste the same value in the sheet under **Kacky → Set webhook key**.
 
 With a GitHub token set, `poll()` also runs the watchdog described above. After pasting a new version of the script, run **Kacky → Install auto-refresh** again and, if you use the web app, **Deploy → Manage deployments → New version**.
 

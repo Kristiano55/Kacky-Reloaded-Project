@@ -29,6 +29,13 @@ test('tmioGet waits retry-after on 429, then succeeds', async () => {
   assert.deepEqual(sleeps, [3500]);
 });
 
+test('tmioGet never waits more than a minute, however long retry-after is', async () => {
+  sleeps.length = 0;
+  const { fetch } = fakeFetch([json({}, 429, { 'retry-after': '3600' }), json({ tops: [] })]);
+  await tmioGet('/x', opts(fetch));
+  assert.deepEqual(sleeps, [60500]);
+});
+
 test('tmioGet retries an HTML error page', async () => {
   sleeps.length = 0;
   const { fetch } = fakeFetch([new Response('<html>Bad gateway</html>', { status: 502 }), json({ ok: 1 })]);

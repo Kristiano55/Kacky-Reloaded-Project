@@ -1,4 +1,5 @@
 // Decisions made by scripts/update.mjs, as pure functions (no network, no files) so they can be tested.
+import { replayUrl } from '../../js/model.js';
 
 const DAY = 86400;
 
@@ -11,11 +12,13 @@ export const replayId = (url) => {
 };
 
 /** Runs from a TMTAS /tick/leaderboard answer, or null when it has no records list (a failed request).
- *  A record without a usable replay link or time is skipped, so one odd record can't stop the whole update. */
+ *  A record without a usable replay link or time is skipped, so one odd record can't stop the whole update.
+ *  The link itself is rebuilt from the replay id, never stored as the API gave it. */
 export function parseLeaderboard(j) {
   if (!j || !Array.isArray(j.records)) return null;
   const cats = Object.fromEntries((j.categories || []).map((c) => [c.id, c.name]));
-  return j.records.map((r) => ({ by: r.name, t: r.time_ms, replay: r.replay_url, id: replayId(r.replay_url), cat: cats[r.category_id] || '' }))
+  return j.records.map((r) => ({ r, id: replayId(r.replay_url) }))
+    .map(({ r, id }) => ({ by: r.name, t: r.time_ms, replay: replayUrl(id), id, cat: cats[r.category_id] || '' }))
     .filter((r) => r.id && Number.isFinite(r.t) && r.t > 0);
 }
 

@@ -1,7 +1,6 @@
 // Google Sheet webhook: whenever an alert fires (new TAS runs, stale data, recovery) the same event
 // is sent to the sheet's Apps Script web app (sheet/webhook.gs), which logs it on an "Alerts" tab.
-// After a deploy, a "refresh" event makes the Maps tab re-import the site's CSV feeds right away
-// instead of waiting for Google's ~1 h IMPORTDATA cache.
+// The Maps tab re-imports the site's CSV feeds on its own (poll() in sheet/webhook.gs, every 5 min).
 // Body building is pure (unit-tested); postSheet does the I/O. The URL comes only from the
 // SHEET_WEBHOOK secret and is never logged; SHEET_WEBHOOK_KEY (optional) proves the post is ours.
 import { fmt, fmtGap } from '../../js/format.js';
@@ -24,7 +23,6 @@ export function runRows(fresh, { maps, tas, wr }) {
 /** Event bodies. `at` = ISO time the alert fired. */
 export const runsEvent = (rows, at = new Date().toISOString()) => (rows.length ? { type: 'runs', at, rows } : null);
 export const alertEvent = (kind, reasons, link, at = new Date().toISOString()) => ({ type: 'alert', at, kind, details: (reasons || []).join(' '), link });
-export const refreshEvent = (version, at = new Date().toISOString()) => ({ type: 'refresh', at, version: String(version) });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,17 +47,4 @@ export async function postSheet(url, body, { fetch: f = globalThis.fetch, timeou
     if (!retry || attempt >= 2) return false;
     await sleep(retryMs);
   }
-}
-
-/** Wait until the live site serves feed version `v` (data/version.json), so the sheet doesn't re-import
- *  the old CSVs and then skip the new ones as "already seen". The main host (Cloudflare Pages) builds on
- *  its own and can finish after the GitHub Pages deploy. True once live, false after `tries`. */
-export async function waitForLive(site, v, { fetch: f = globalThis.fetch, sleep = wait, tries = 12, everyMs = 15_000 } = {}) {
-  for (let i = 0; i < tries; i++) {
-    const live = await f(`${site}/data/version.json?t=${Date.now()}`, { cache: 'no-store', signal: globalThis.AbortSignal.timeout(15_000) })
-      .then((r) => (r.ok ? r.json() : null)).then((j) => j?.v, () => null).catch(() => null);
-    if (live === v) return true;
-    if (i < tries - 1) await sleep(everyMs);
-  }
-  return false;
 }

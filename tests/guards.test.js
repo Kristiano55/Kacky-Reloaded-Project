@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { toCsv } from '../scripts/lib/csv.mjs';
-import { missingColumns, guardRuns, unposted, remember, validateData, MAP_COUNT } from '../scripts/lib/guards.mjs';
+import { missingColumns, guardRuns, unposted, toRetry, remember, validateData, MAP_COUNT } from '../scripts/lib/guards.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const MOCK = join(ROOT, 'tests/helpers/mock-fetch.mjs');
@@ -63,9 +63,9 @@ function updateWorkspace(tas, lb) {
   return dir;
 }
 // no saved state = the daily full sweep (not the manual --full-tas, which skips the guard)
-const update = (dir) => node(dir, [join(ROOT, 'scripts/update.mjs')], {
+const update = (dir, env = {}) => node(dir, [join(ROOT, 'scripts/update.mjs')], {
   WR_PER_RUN: '0', DISCORD_TAS_WEBHOOK: 'https://hook.example/x',
-  MOCK_FETCH: JSON.stringify({ 'map_uid=u1': join(dir, 'lb.json'), 'hook.example': join(dir, 'hook.json') }),
+  MOCK_FETCH: JSON.stringify({ 'map_uid=u1': join(dir, 'lb.json'), 'hook.example': join(dir, 'hook.json') }), ...env,
 });
 const record = (id, t) => ({ name: 'Elliott', time_ms: t, replay_url: `https://tmtas.exchange/api/replay?id=${id}`, category_id: 1, date: 1792781330 });
 
@@ -98,6 +98,27 @@ test('update.mjs never posts a run twice, even when tas.json was not saved', () 
   writeFileSync(join(dir, '.state/tmtas_state.json'), JSON.stringify({ ...st, lastFull: 0 })); // next daily sweep
   r = update(dir);
   assert.match(r.stdout, /Discord: 0 new TAS runs/);
+});
+
+test('toRetry: failed Discord posts are tried again for a day, while the run is still listed', () => {
+  const now = Date.now(), tas = { u1: [run(1), run(2), run(3)] };
+  assert.deepEqual(toRetry({ 1: now - 1000, 2: now - 90_000_000, 9: now }, tas, now), [{ uid: 'u1', run: run(1) }]);
+  assert.deepEqual(toRetry(undefined, tas, now), []);
+});
+
+test('update.mjs posts a run on the next try when Discord was down', () => {
+  const dir = updateWorkspace({ u1: [run(12, 9000)] }, { records: [record(12, 9000), record(13, 8000)], categories: [{ id: 1, name: 'Unrestricted' }] });
+  const state = () => json(dir, '.state/tmtas_state.json');
+  let r = update(dir, { DISCORD_TAS_WEBHOOK: 'https://down.invalid/hook' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(Object.keys(state().unsent), ['13']);
+  assert.equal(state().posted, undefined);
+  r = update(dir); // tas.json lists run 13 already
+  assert.match(r.stdout, /Discord: 0 new TAS runs, 1 to try again/);
+  assert.deepEqual(state().posted, [13]);
+  assert.equal(state().unsent, undefined);
+  r = update(dir);
+  assert.match(r.stdout, /Discord: 0 new TAS runs\n/);
 });
 
 // --- (d) checks before save / deploy ---

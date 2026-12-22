@@ -5,10 +5,11 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { fmt, esc, slug } from '../js/format.js';
+import { fmt, fmtGap, esc, slug } from '../js/format.js';
 import { runnersOf, credit } from '../js/model.js';
 import { toCsv, feedVersion } from './lib/csv.mjs';
 import { siteData } from './lib/site.mjs';
+import { COL } from './lib/discord.mjs';
 import { SITE_URL } from './lib/site_url.mjs';
 
 const BASE = SITE_URL;
@@ -16,14 +17,12 @@ const rd = async (f, d) => { try { return JSON.parse(await readFile(f, 'utf8'));
 const maps = await rd('data/maps.json', []);
 const wr = await rd('data/wr.json', {});
 const tas = await rd('data/tas.json', {});
-const COL = ['', '#ffffff', '#5bff8a', '#3da5ff', '#ff4d6d', '#b06bff', '#ffc83d', '#35e0ff'];
 
 /** Preview image for a map: the 600x315 og/<id>.jpg made by scripts/thumbs.py (shown whole by Twitter/X,
  *  Discord, WhatsApp), else the square original, which those crop. */
 const mapImage = (m) => (existsSync(`og/${m.id}.jpg`)
   ? { url: `${BASE}/og/${m.id}.jpg`, wide: true, alt: `Kacky Reloaded map #${m.id}` }
   : m.thumb ? { url: m.thumb, wide: false, alt: `Kacky Reloaded map #${m.id}` } : null);
-const gapTxt = (d) => (d < 0 ? '−' : '+') + fmt(Math.abs(d));
 
 const page = ({ title, desc, image, color, target, self }) => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -55,7 +54,7 @@ for (const m of maps) {
     for (const n of names) (players[n] ||= []).push({ m, r, top: i === 0, share: 1 / names.length, gap: w ? r.t - w.t : null });
   }
   const desc = best
-    ? `TAS ${fmt(best.t)} by ${best.by}${w ? ` (${gapTxt(best.t - w.t)} vs WR ${fmt(w.t)} by ${w.by})` : ''}` + (runs.length > 1 ? ` · ${runs.length} TAS runs` : '')
+    ? `TAS ${fmt(best.t)} by ${best.by}${w ? ` (${fmtGap(best.t - w.t)} vs WR ${fmt(w.t)} by ${w.by})` : ''}` + (runs.length > 1 ? ` · ${runs.length} TAS runs` : '')
     : `No TAS yet · WR ${fmt(w?.t)}${w ? ` by ${w.by}` : ''} · author ${m.author}`;
   await writeFile(`m/${m.id}.html`, page({
     title: `KR${m.ed} #${m.id} · Kacky Reloaded TAS`, desc, image: mapImage(m), color: COL[m.ed], target: `${BASE}/?map=${m.id}`, self: `${BASE}/m/${m.id}.html`,
@@ -67,7 +66,7 @@ for (const [name, list] of Object.entries(players)) {
   const count = tops.reduce((s, x) => s + x.share, 0);
   const best = tops.slice().sort((a, b) => (a.gap ?? 0) - (b.gap ?? 0))[0];
   const desc = `${credit(count)} best TAS${count === 1 ? '' : 'es'} · ${list.length} run${list.length === 1 ? '' : 's'}` +
-    (saved ? ` · ${gapTxt(saved)} vs WR in total` : '') + (best?.gap < 0 ? ` · biggest: KR${best.m.ed} #${best.m.id} (${gapTxt(best.gap)})` : '');
+    (saved ? ` · ${fmtGap(saved)} vs WR in total` : '') + (best?.gap < 0 ? ` · biggest: KR${best.m.ed} #${best.m.id} (${fmtGap(best.gap)})` : '');
   await writeFile(`p/${slug(name)}.html`, page({
     title: `${name} · Kacky Reloaded TAS`, desc, image: mapImage(best?.m || tops[0]?.m || {}), color: '#c6ff3d',
     target: `${BASE}/?player=${encodeURIComponent(name)}`, self: `${BASE}/p/${slug(name)}.html`,

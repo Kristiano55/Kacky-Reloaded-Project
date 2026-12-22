@@ -4,7 +4,7 @@ import { fmt, fmtGap } from '../../js/format.js';
 import { SITE_URL } from './site_url.mjs';
 
 export const SITE = SITE_URL;
-// Edition colours: same palette as COL in scripts/build_pages.mjs
+// Edition colours (KR1 = index 1), also used by scripts/build_pages.mjs and scripts/og_card.mjs
 export const COL = ['', '#ffffff', '#5bff8a', '#3da5ff', '#ff4d6d', '#b06bff', '#ffc83d', '#35e0ff'];
 export const MAX_POSTS = 10;
 
