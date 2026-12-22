@@ -169,7 +169,7 @@
  },
  {
   "map": 78,
-  "url": "https://streamable.com/xlga1a",
+  "url": "https://youtu.be/UObpwR-ZgJk",
   "title": "[TAS] Kacky Reloaded #78 - 4.018 (-0.777 TAS)",
   "runner": "Kristiano",
   "forTas": 4.018,
@@ -197,6 +197,14 @@
   "title": "",
   "runner": "Blev_TM",
   "forTas": 8.306,
+  "outdated": false
+ },
+ {
+  "map": 92,
+  "url": "https://youtu.be/UObpwR-ZgJk",
+  "title": "",
+  "runner": "Kristiano",
+  "forTas": 4.097,
   "outdated": false
  },
  {
@@ -281,7 +289,7 @@
  },
  {
   "map": 215,
-  "url": "https://streamable.com/5z9ybd",
+  "url": "https://youtu.be/UObpwR-ZgJk",
   "title": "Kacky Reloaded #215 11.117 (-3.731 WR)",
   "runner": "Kristiano",
   "forTas": 11.117,
