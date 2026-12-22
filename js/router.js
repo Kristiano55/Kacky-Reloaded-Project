@@ -62,13 +62,12 @@ export const canGoBack = () => depth > 1 && pushed > 0;
 /** Show the page named in the hash (or close the dialog if there is none). */
 export function routePage(initial = false) {
   const { map, player } = pageInUrl();
+  if (initial) ({ depth = 1, pushed = 0 } = history.state || {}); // before drawing: the page's Back button depends on it
   // a link to a map that doesn't exist (?map=999) closes the page instead of leaving the last one up
   const shown = map != null ? /^\d+$/.test(map) && pages.map(+map) !== false : player != null ? (pages.player(player), true) : false;
   if (!shown && $('#modal').open) { closingByNav = true; $('#modal').close(); }
-  if (initial && shown) {
-    ({ depth = 1, pushed = 0 } = history.state || {});
-    history.replaceState({ depth, pushed }, '', location.href);
-  }
+  if (initial && shown) history.replaceState({ depth, pushed }, '', location.href);
+  else if (initial) { depth = 0; pushed = 0; }
 }
 
 function push(url) {
