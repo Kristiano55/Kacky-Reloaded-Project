@@ -177,7 +177,7 @@
  },
  {
   "map": 78,
-  "url": "https://youtu.be/UObpwR-ZgJk",
+  "url": "https://youtu.be/UObpwR-ZgJk?t=20",
   "title": "[TAS] Kacky Reloaded #78 - 4.018 (-0.777 TAS)",
   "runner": "Kristiano",
   "forTas": 4.018,
@@ -209,7 +209,7 @@
  },
  {
   "map": 92,
-  "url": "https://youtu.be/UObpwR-ZgJk",
+  "url": "https://youtu.be/UObpwR-ZgJk?t=10",
   "title": "",
   "runner": "Kristiano",
   "forTas": 4.097,
@@ -313,10 +313,18 @@
  },
  {
   "map": 215,
-  "url": "https://youtu.be/UObpwR-ZgJk",
+  "url": "https://youtu.be/UObpwR-ZgJk?t=30",
   "title": "Kacky Reloaded #215 11.117 (-3.731 WR)",
   "runner": "Kristiano",
   "forTas": 11.117,
+  "outdated": false
+ },
+ {
+  "map": 221,
+  "url": "https://youtu.be/UObpwR-ZgJk?t=45",
+  "title": "[TAS] The Art of Moving Blocks - #221 4.423 (-27.118 WR)",
+  "runner": "Thoman",
+  "forTas": 4.423,
   "outdated": false
  },
  {
@@ -329,7 +337,7 @@
  },
  {
   "map": 230,
-  "url": "https://youtu.be/UObpwR-ZgJk",
+  "url": "https://youtu.be/UObpwR-ZgJk?t=55",
   "title": "",
   "runner": "Kristiano",
   "forTas": 6.014,
@@ -401,7 +409,7 @@
  },
  {
   "map": 257,
-  "url": "https://youtu.be/UObpwR-ZgJk",
+  "url": "https://youtu.be/UObpwR-ZgJk?t=65",
   "title": "Kacky Reloaded #257 9.141 (-9.582 WR)",
   "runner": "Kristiano",
   "forTas": 9.141,
@@ -417,7 +425,7 @@
  },
  {
   "map": 270,
-  "url": "https://youtu.be/UObpwR-ZgJk",
+  "url": "https://youtu.be/UObpwR-ZgJk?t=78",
   "title": "",
   "runner": "Kristiano",
   "forTas": 15.185,
@@ -521,7 +529,7 @@
  },
  {
   "map": 376,
-  "url": "https://youtu.be/UObpwR-ZgJk",
+  "url": "https://youtu.be/UObpwR-ZgJk?t=97",
   "title": "Kacky Reloaded #376 8.385 (-17.039 WR)",
   "runner": "Kristiano",
   "forTas": 8.385,
@@ -713,11 +721,11 @@
  },
  {
   "map": 490,
-  "url": "https://youtu.be/kI-lHXWpur4?t=10",
-  "title": "[TAS] 9 TASes on Kacky Reloaded 7 (Sneak) - #490",
-  "runner": "Sneak",
-  "forTas": 9.555,
-  "outdated": true
+  "url": "https://youtu.be/UObpwR-ZgJk?t=109",
+  "title": "[TAS] The Art of Moving Blocks - #490 7.591 (-3.478 WR)",
+  "runner": "Kristiano",
+  "forTas": 7.591,
+  "outdated": false
  },
  {
   "map": 491,
