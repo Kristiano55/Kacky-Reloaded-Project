@@ -48,6 +48,14 @@
   "outdated": false
  },
  {
+  "map": 9,
+  "url": "https://youtu.be/wSjbZFA3mvw",
+  "title": "[TAS] Kacky Reloaded #9 in 9.796 (-4.938 WR)",
+  "runner": "Mumu_Didi",
+  "forTas": 9.796,
+  "outdated": false
+ },
+ {
   "map": 11,
   "url": "https://youtu.be/kOhII_GKU8U",
   "title": "[TAS] Kacky Reloaded #11 7.241 (-0.193)",
@@ -208,6 +216,14 @@
   "outdated": false
  },
  {
+  "map": 100,
+  "url": "https://youtu.be/2epo_3Uipno",
+  "title": "[TAS] Kacky Reloaded #100 in 9.655 (-9.580 WR)",
+  "runner": "Mumu_Didi",
+  "forTas": 9.655,
+  "outdated": false
+ },
+ {
   "map": 107,
   "url": "https://youtu.be/Yp51N7c6lbc",
   "title": "[TAS] Kacky Reloaded #107 in 8.347 (-8.203 WR)",
@@ -280,6 +296,14 @@
   "outdated": false
  },
  {
+  "map": 199,
+  "url": "https://streamable.com/m47s6x",
+  "title": "Kacky Reloaded #199 13.730 (-0.910 WR)",
+  "runner": "Kristiano",
+  "forTas": 13.73,
+  "outdated": false
+ },
+ {
   "map": 214,
   "url": "https://youtu.be/UIIi6sxNmPs",
   "title": "[TAS] Kacky Reloaded #214 in 15.645 (-12.261 WR)",
@@ -317,6 +341,14 @@
   "title": "[TAS] Kacky Reloaded #231 - 31.874 by Razzer (-4.812)",
   "runner": "Razzer",
   "forTas": 31.874,
+  "outdated": false
+ },
+ {
+  "map": 232,
+  "url": "https://streamable.com/frnoxl",
+  "title": "Kacky Reloaded #232 9.662 (-21.546 WR)",
+  "runner": "Kristiano",
+  "forTas": 9.662,
   "outdated": false
  },
  {
@@ -432,6 +464,14 @@
   "outdated": false
  },
  {
+  "map": 338,
+  "url": "https://streamable.com/cu9hnm",
+  "title": "Kacky Reloaded #338 6.009 (-2.490 WR)",
+  "runner": "Kristiano",
+  "forTas": 6.009,
+  "outdated": false
+ },
+ {
   "map": 340,
   "url": "https://youtu.be/IE4YBb_5HjU",
   "title": "",
@@ -505,11 +545,11 @@
  },
  {
   "map": 379,
-  "url": "https://medal.tv/games/trackmania/clips/1BL2MJSz6XOmgSsg7nl",
-  "title": "[TAS] kr379 17.712 (-30.283)",
-  "runner": "LckerBierchen",
-  "forTas": 17.712,
-  "outdated": true
+  "url": "https://streamable.com/uu40f8",
+  "title": "Kacky Reloaded #379 9.860 (-38.135 WR)",
+  "runner": "Kristiano",
+  "forTas": 9.86,
+  "outdated": false
  },
  {
   "map": 386,
