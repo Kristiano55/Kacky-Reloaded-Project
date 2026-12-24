@@ -49,7 +49,7 @@ let drawAll = ['reload', 'back_forward'].includes(performance.getEntriesByType?.
 
 let head = null; // the HTML last put in #gridHead
 /** Count line above the grid: how many maps match, clear filters, random map. */
-export function renderHead(list = filterMaps(store.maps, state)) {
+export function renderHead(list = filterMaps(store.maps, { ...state, dates: store.dates })) {
   const pool = state.ed ? store.maps.filter((m) => m.ed === state.ed) : store.maps;
   const narrowed = state.q || state.filter !== 'all';
   const html = `<span class="muted" role="status">${list.length === pool.length ? `${pool.length} maps` : `${list.length} of ${pool.length} maps`}</span>
@@ -60,7 +60,7 @@ export function renderHead(list = filterMaps(store.maps, state)) {
 }
 
 export function renderGrid() {
-  const list = filterMaps(store.maps, state);
+  const list = filterMaps(store.maps, { ...state, dates: store.dates });
   $('#empty').hidden = list.length > 0;
   if (store.maps.length) renderHead(list);
   const cards = list.map(cardHtml), html = cards.join('');

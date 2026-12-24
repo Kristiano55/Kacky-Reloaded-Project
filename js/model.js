@@ -28,8 +28,16 @@ export function buildMaps({ maps = [], wr = {}, tas = {}, classify = {} }) {
   });
 }
 
-/** Apply the edition / search / filter / sort controls. Returns a new array. */
-export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id' } = {}) {
+/** Oldest best TAS first (upload date, then replay id: some dates have no time); maps without a TAS go last.
+ *  A run without a date was only just found by the map page's live check, so it counts as newest. */
+const byTasDate = (dates, dir) => (a, b) => {
+  if (!a.best || !b.best) return !a.best - !b.best || a.id - b.id;
+  const at = (m) => dates[m.best.id] ?? Infinity;
+  return dir * (at(a) === at(b) ? a.best.id - b.best.id : at(a) - at(b));
+};
+
+/** Apply the edition / search / filter / sort controls. `dates` (replay id -> upload time) is for the TAS date sorts. Returns a new array. */
+export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id', dates = {} } = {}) {
   q = String(q || '').trim().toLowerCase();
   let list = maps.filter((m) => !ed || m.ed === ed);
   // A numeric query ("12", "#12") matches that exact map id (names embed it), plus authors/runners containing it.
@@ -45,6 +53,8 @@ export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id' }
     gap: (a, b) => (a.gap ?? 1e12) - (b.gap ?? 1e12),
     wr: (a, b) => (a.wr?.t ?? 1e12) - (b.wr?.t ?? 1e12),
     recent: (a, b) => (b.wr?.date || '').localeCompare(a.wr?.date || ''),
+    newtas: byTasDate(dates, -1),
+    oldtas: byTasDate(dates, 1),
   }[sort] || ((a, b) => a.id - b.id);
   return list.sort(order);
 }

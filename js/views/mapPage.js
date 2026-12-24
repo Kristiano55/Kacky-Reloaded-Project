@@ -77,7 +77,7 @@ function downloadButtons(m) {
 
 /** Previous / next map buttons, in the grid's current order (all maps by number when this one is filtered out). */
 function stepButtons(m) {
-  let list = filterMaps(store.maps, state);
+  let list = filterMaps(store.maps, { ...state, dates: store.dates });
   if (!list.some((x) => x.id === m.id)) list = filterMaps(store.maps);
   const { prev, next } = neighbours(list, m.id);
   const b = (x, dir) => x

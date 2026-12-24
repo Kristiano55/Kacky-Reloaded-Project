@@ -87,7 +87,7 @@ const actions = {
   top: (el) => { state.top = el.dataset.cut === '*' ? null : el.dataset.cut; keepFocus($('#statsView'), renderStats); },
   step: (el) => swapMap(+el.dataset.id),
   random: () => {
-    const list = filterMaps(store.maps, state);
+    const list = filterMaps(store.maps, { ...state, dates: store.dates });
     if (list.length) openMap(list[Math.floor(Math.random() * list.length)].id);
   },
   clear: () => { $('#q').value = ''; $('#filter').value = 'all'; update({ q: '', filter: 'all' }); },

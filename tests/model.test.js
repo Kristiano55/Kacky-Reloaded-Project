@@ -56,6 +56,16 @@ test('filterMaps: edition, search, filters and sorts', () => {
   assert.deepEqual(filterMaps(maps, { filter: 'nonsense', sort: 'nonsense' }).map((m) => m.id), [1, 2, 76]);
 });
 
+test('filterMaps: newest and oldest TAS go by the date of the best TAS, maps without one last', () => {
+  const ids = (sort, dates) => filterMaps(maps, { sort, dates }).map((m) => m.id);
+  assert.deepEqual(ids('newtas', { 12: 100, 11: 200 }), [76, 1, 2]);
+  assert.deepEqual(ids('oldtas', { 12: 100, 11: 200 }), [1, 76, 2]);
+  assert.deepEqual(ids('newtas', { 10: 999, 12: 100, 11: 200 }), [76, 1, 2], 'a slower run does not count');
+  assert.deepEqual(ids('newtas', { 12: 100, 11: 100 }), [1, 76, 2], 'same date: higher replay id is newer');
+  assert.deepEqual(ids('oldtas', { 12: 100, 11: 100 }), [76, 1, 2]);
+  assert.deepEqual(ids('newtas', { 12: 100 }), [76, 1, 2], 'no date yet (just found by the live check): newest');
+});
+
 test('latestRuns orders by upload date, then replay id', () => {
   assert.deepEqual(latestRuns(maps).map((x) => x.r.id), [12, 11, 10]);
   assert.deepEqual(latestRuns(maps, { dates: { 10: 999 } }).map((x) => x.r.id), [10, 12, 11]);
