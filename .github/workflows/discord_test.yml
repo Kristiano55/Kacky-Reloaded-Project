@@ -1,5 +1,12 @@
 name: Discord test post
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      webhook:
+        description: Which webhook to test
+        type: choice
+        options: [tas, alert]
+        default: tas
 permissions:
   contents: read
 jobs:
@@ -14,4 +21,6 @@ jobs:
           node-version: 22
       - run: node scripts/discord_test.mjs
         env:
+          WEBHOOK: ${{ inputs.webhook }}
+          DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
           DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}

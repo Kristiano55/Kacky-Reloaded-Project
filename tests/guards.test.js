@@ -191,6 +191,13 @@ test('validateData: a WR that disappears is a problem', () => {
   assert.match(validateData({ ...ok, wr: {} })[0], /1 maps lost their WR/);
 });
 
+test('guardAlert never uses the new-TAS webhook', async () => {
+  const { guardAlert } = await import('../scripts/lib/guard_alert.mjs');
+  const posts = [];
+  assert.equal(await guardAlert('tas-hook-only', 'a', { env: { DISCORD_TAS_WEBHOOK: 'x' }, post: async (u) => posts.push(u) }), false);
+  assert.deepEqual(posts, []);
+});
+
 test('guardAlert posts once a day per problem and never pings', async () => {
   const { guardAlert } = await import('../scripts/lib/guard_alert.mjs');
   const cwd = process.cwd(), posts = [];

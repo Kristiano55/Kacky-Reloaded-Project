@@ -1,7 +1,7 @@
 // Hourly stale-data alert (.github/workflows/stale.yml). One alert per stale episode:
 // an open issue labelled `stale-data` is the state. Stale + no issue -> open it and post to Discord;
 // stale + issue -> nothing; fresh + issue -> comment and close. Always exits 0 (an alert, not a check).
-// Env: GITHUB_TOKEN, GITHUB_REPOSITORY, DISCORD_ALERT_WEBHOOK (else DISCORD_TAS_WEBHOOK, else no post),
+// Env: GITHUB_TOKEN, GITHUB_REPOSITORY, DISCORD_ALERT_WEBHOOK (unset = no Discord post; never the new-TAS webhook),
 // SHEET_WEBHOOK (optional: logs the alert and the recovery on the sheet's Alerts tab).
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -62,9 +62,9 @@ export async function run({ env = process.env, fetch: f = globalThis.fetch, now 
       await gh('/labels', 'POST', { name: LABEL, color: 'd93f0b', description: 'Opened and closed by the stale-data check' }).catch((e) => { if (e.status !== 422) throw e; });
       const issue = await gh('/issues', 'POST', { title: issueTitle(), body: issueBody(reasons, { repo, failedRun }), labels: [LABEL] });
       console.log(`stale: opened issue #${issue.number}`);
-      const hook = env.DISCORD_ALERT_WEBHOOK || env.DISCORD_TAS_WEBHOOK;
+      const hook = env.DISCORD_ALERT_WEBHOOK;
       if (hook) await post(hook, alertBody(reasons, { repo, failedRun }));
-      else console.log('stale: no Discord webhook set, not posting');
+      else console.log('stale: no Discord webhook set (DISCORD_ALERT_WEBHOOK), not posting');
       if (env.SHEET_WEBHOOK) await sheet(env.SHEET_WEBHOOK, alertEvent('Stale data', reasons, issue.html_url));
     } else if (action === 'close') {
       await gh(`/issues/${openIssue.number}/comments`, 'POST', { body: recoveredComment() });

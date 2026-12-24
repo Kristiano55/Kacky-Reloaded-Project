@@ -77,12 +77,10 @@ jobs:
         env:
           GSHEET_ALLOW_DROP: ${{ inputs.allow_drop && '1' || '' }}
           DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
-          DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
         run: node scripts/gsheet_sync.mjs
       - name: Check data before saving (on a problem, keep the last good data)
         env:
           DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
-          DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
         run: node scripts/validate_data.mjs --against HEAD --revert ${{ inputs.full_tas && '--allow-deletions' || '' }}
       - name: Remove inputs of runs that are no longer listed
         run: node scripts/inputs.mjs prune
@@ -236,7 +234,6 @@ jobs:
       - name: Check data before saving (on a problem, keep the last good data)
         env:
           DISCORD_ALERT_WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
-          DISCORD_TAS_WEBHOOK: ${{ secrets.DISCORD_TAS_WEBHOOK }}
         run: node scripts/validate_data.mjs --against HEAD --revert
       - name: Save run state
         if: always()

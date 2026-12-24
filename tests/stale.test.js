@@ -72,14 +72,14 @@ function fakeGh({ runs = [], jobs = {}, issues = [], commit = null }) {
   return { f, calls };
 }
 
-async function check(gh, { at = hAgo(1), hook = 'https://secret-hook', sheetHook = '' } = {}) {
+async function check(gh, { at = hAgo(1), hook = 'https://secret-hook', tasHook = '', sheetHook = '' } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'stale-'));
   const dataFile = join(dir, 'updated.json');
   await writeFile(dataFile, JSON.stringify({ at }));
   const posts = [], sheets = [], logs = [], log = console.log;
   console.log = (m) => logs.push(m);
   try {
-    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_TAS_WEBHOOK: hook, SHEET_WEBHOOK: sheetHook }, fetch: gh.f, now, dataFile, post: async (url, body) => posts.push({ url, body }), sheet: async (url, body) => sheets.push({ url, body }) });
+    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_ALERT_WEBHOOK: hook, DISCORD_TAS_WEBHOOK: tasHook, SHEET_WEBHOOK: sheetHook }, fetch: gh.f, now, dataFile, post: async (url, body) => posts.push({ url, body }), sheet: async (url, body) => sheets.push({ url, body }) });
     return { action, posts, sheets, logs: logs.join('\n') };
   } finally { console.log = log; }
 }
@@ -119,6 +119,12 @@ test('run: API failure skips quietly; no webhook means no post', async () => {
   assert.equal(n.posts.length, 0);
   assert.match(n.logs, /no Discord webhook/);
   assert.equal(LABEL, 'stale-data');
+});
+
+test('run: the stale alert never goes to the new-TAS webhook', async () => {
+  const r = await check(fakeGh({}), { hook: '', tasHook: 'https://tas-hook' });
+  assert.equal(r.action, 'open');
+  assert.deepEqual(r.posts, []);
 });
 
 test('run: with SHEET_WEBHOOK the alert and the recovery are also logged on the sheet', async () => {
@@ -171,7 +177,7 @@ test('run: a live site stuck on an old commit opens an alert even when data is f
   const posts = [], log = console.log;
   console.log = () => {};
   try {
-    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_TAS_WEBHOOK: 'h' }, fetch: gh.f, now, dataFile,
+    const action = await run({ env: { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: repo, DISCORD_ALERT_WEBHOOK: 'h' }, fetch: gh.f, now, dataFile,
       post: async (url, body) => posts.push(body), sheet: async () => {},
       live: async () => ({ sha: '11112222' }), head: () => ({ sha: 'abcdef1234', at: hAgo(2) }) });
     assert.equal(action, 'open');
