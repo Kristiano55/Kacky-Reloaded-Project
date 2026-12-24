@@ -17,9 +17,18 @@ const liveVersion = (f) => f(`${SITE_URL}/data/version.json?t=${Date.now()}`, { 
  *  a dispatched run that sat queued for 20+ min once compared the live site against a stale sha. */
 const headCommit = (gh) => gh('/commits/main').then((c) => ({ sha: c.sha, at: c.commit.committer.date })).catch(() => null);
 
+// Run state the update jobs keep in the Actions cache; stale.yml restores it to these two folders.
+const STATE_FILES = { tas: '.state/tmtas_state.json', wr: '.state-wr/wr_checked.json' };
+/** When TMTAS Exchange and Trackmania.io last gave a usable answer (ISO), null when unknown. */
+export async function sourceTimes({ tas, wr } = STATE_FILES) {
+  const rd = (f) => readFile(f, 'utf8').then(JSON.parse).catch(() => ({}));
+  const iso = (ms) => (ms > 0 ? new Date(ms).toISOString() : null);
+  return { lastTas: iso((await rd(tas)).lastCheck * 1000), lastWr: iso(Math.max(0, ...Object.values(await rd(wr)))) };
+}
+
 // `live` / `head` (injectable for tests): the deployed site's version.json and main's newest commit.
 // Only read in Actions (GITHUB_SHA set); elsewhere the live-site check is skipped.
-export async function run({ env = process.env, fetch: f = globalThis.fetch, now = Date.now(), dataFile = 'data/updated.json', post = postWebhook, sheet = postSheet,
+export async function run({ env = process.env, fetch: f = globalThis.fetch, now = Date.now(), dataFile = 'data/updated.json', stateFiles = STATE_FILES, post = postWebhook, sheet = postSheet,
   live = env.GITHUB_SHA ? () => liveVersion(f) : async () => null, head } = {}) {
   const repo = env.GITHUB_REPOSITORY;
   if (!repo || !env.GITHUB_TOKEN) { console.log('stale: GITHUB_REPOSITORY / GITHUB_TOKEN not set, skipping'); return 'skip'; }
@@ -48,12 +57,13 @@ export async function run({ env = process.env, fetch: f = globalThis.fetch, now 
   let lastData = null;
   try { lastData = JSON.parse(await readFile(dataFile, 'utf8')).at; } catch { /* missing = stale */ }
 
-  const { stale: dataStale, reasons } = staleness({ lastRefresh, lastData, now });
+  const { lastTas, lastWr } = await sourceTimes(stateFiles);
+  const { stale: dataStale, reasons } = staleness({ lastRefresh, lastData, lastTas, lastWr, now });
   const lag = liveLag({ live: await live(), head: await (head ? head() : headCommit(gh)), now, site: SITE_URL });
   if (lag) reasons.push(lag);
   const stale = dataStale || !!lag;
   const action = decide({ stale, openIssue });
-  console.log(`stale: last refresh ${lastRefresh || 'none'}, data ${lastData || 'none'} -> ${stale ? 'STALE' : 'fresh'}, ${action}`);
+  console.log(`stale: last refresh ${lastRefresh || 'none'}, TMTAS ${lastTas || 'unknown'}, Trackmania.io ${lastWr || 'unknown'}, data changed ${lastData || 'none'} -> ${stale ? 'STALE' : 'fresh'}, ${action}`);
   for (const r of reasons) console.log('  ' + r);
 
   try {

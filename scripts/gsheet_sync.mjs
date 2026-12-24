@@ -35,7 +35,7 @@ async function tab(gid) {
       if (res.ok && !/^\s*<(!doctype|html)/i.test(text)) break;
       transient = res.ok || status >= 500; // HTML page or 5xx: retry; 4xx (not shared, wrong gid): give up
     } catch { /* network error or timeout: retry */ }
-    if (!transient || i >= BACKOFF.length) throw new Error(`sheet tab ${gid}: ${status ? 'HTTP ' + status : 'request failed'} (is the sheet shared "anyone with the link can view"?)`);
+    if (!transient || i >= BACKOFF.length) throw Object.assign(new Error(`sheet tab ${gid}: ${status ? 'HTTP ' + status : 'request failed'} (is the sheet shared "anyone with the link can view"?)`), { lasting: [401, 403, 404].includes(status) });
     await wait(BACKOFF[i]);
   }
   const [head, ...rows] = parseCsv(text);
@@ -43,12 +43,22 @@ async function tab(gid) {
   return { head: head || [], rows, ix };
 }
 
+// The sheet can't be used until someone fixes it: keep the previous tags/videos, say so (once a day) and stop.
+async function stop(why) {
+  console.warn(`gsheet: ${why} — keeping previous tags/videos`);
+  await guardAlert('sheet-read', `The tracker sheet can't be read: ${why}. The site keeps the previous tags and videos until it's fixed.`);
+  process.exit(0);
+}
+
 let maps, comp;
 try { maps = await tab(cfg.mapsGid); comp = cfg.compGid != null ? await tab(cfg.compGid) : null; }
-catch (e) { console.warn('gsheet: ' + e.message + ' — keeping previous tags/videos'); process.exit(0); }
+catch (e) {
+  if (e.lasting) await stop(e.message); // not shared any more, or the tab is gone; anything else is a passing hiccup
+  console.warn('gsheet: ' + e.message + ' — keeping previous tags/videos'); process.exit(0);
+}
 // A renamed or deleted column would read as "no tags / no videos" and wipe them: stop instead.
 const missing = [...missingColumns(maps.head, SHEET_MAPS_COLS).map((c) => 'Maps: ' + c), ...(comp ? missingColumns(comp.head, SHEET_COMP_COLS).map((c) => 'Compilations: ' + c) : [])];
-if (missing.length) { console.warn(`gsheet: missing column(s) ${missing.join(', ')} — keeping previous tags/videos`); process.exit(0); }
+if (missing.length) await stop(`missing column(s) ${missing.join(', ')}`);
 
 const mapList = await rd('data/maps.json', []);
 const tas = await rd('data/tas.json', {});
@@ -60,7 +70,7 @@ const S = (v) => String(v ?? '').trim();
 
 // A Maps tab that comes back without its map rows (sheet mid-edit, broken import) would wipe every tag: stop instead.
 const mapRows = maps.rows.filter((r) => byId[Number(S(r[maps.ix('#')]))]).length;
-if (mapList.length && mapRows < mapList.length * 0.9) { console.warn(`gsheet: Maps tab has only ${mapRows} of ${mapList.length} map rows — keeping previous tags/videos`); process.exit(0); }
+if (mapList.length && mapRows < mapList.length * 0.9) await stop(`Maps tab has only ${mapRows} of ${mapList.length} map rows`);
 
 const iNum = maps.ix('#'), iCut = maps.ix('Cut'), iRate = maps.ix('Rating'), iLink = maps.ix('Video link'), iTitle = maps.ix('Video title'), iBy = maps.ix('TAS by');
 const classify = {}, videos = [];

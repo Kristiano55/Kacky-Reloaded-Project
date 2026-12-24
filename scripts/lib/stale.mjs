@@ -18,14 +18,19 @@ export const dataJobDone = (jobs) => {
   return j?.conclusion === 'success' ? j.completed_at : null;
 };
 
-/** Stale when the last refresh finished > refreshHours ago (or never), or data/updated.json is > dataHours old. */
-export function staleness({ lastRefresh, lastData, now = Date.now(), refreshHours = 6, dataHours = 24 }) {
+/** Stale when updating fails: the last refresh finished > `hours` ago (or never), or a source hasn't answered for that long
+ *  (`lastTas` / `lastWr`; the update runs still pass then, they just keep the old data). Null = unknown, no alarm.
+ *  Data that simply hasn't changed is fine: some days bring no new records. */
+export function staleness({ lastRefresh, lastData, lastTas = null, lastWr = null, now = Date.now(), hours = 6 }) {
   const reasons = [];
-  const r = time(lastRefresh), d = time(lastData);
+  const r = time(lastRefresh);
   if (r == null) reasons.push('No successful data refresh found in the recent update.yml runs.');
-  else if (now - r > refreshHours * H) reasons.push(`Last successful data refresh finished ${ago(now - r)} ago (${lastRefresh}).`);
-  if (d == null) reasons.push('data/updated.json is missing or unreadable.');
-  else if (now - d > dataHours * H) reasons.push(`Data last changed ${ago(now - d)} ago (${lastData}).`);
+  else if (now - r > hours * H) reasons.push(`Last successful data refresh finished ${ago(now - r)} ago (${lastRefresh}).`);
+  if (time(lastData) == null) reasons.push('data/updated.json is missing or unreadable.');
+  for (const [name, at] of [['TMTAS Exchange', lastTas], ['Trackmania.io', lastWr]]) {
+    const t = time(at);
+    if (t != null && now - t > hours * H) reasons.push(`${name} last answered ${ago(now - t)} ago (${at}).`);
+  }
   return { stale: reasons.length > 0, reasons };
 }
 

@@ -4,23 +4,38 @@ import { writeFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { likelyCauses, latestFailedRun, refreshCandidates, dataJobDone, staleness, liveLag, decide, alertBody, issueBody, LABEL } from '../scripts/lib/stale.mjs';
-import { run } from '../scripts/stale_check.mjs';
+import { run, sourceTimes } from '../scripts/stale_check.mjs';
 
 const now = Date.parse('2026-12-11T12:00:00Z');
 const hAgo = (h) => new Date(now - h * 3600e3).toISOString();
 const repo = 'me/kacky';
 
-test('staleness: fresh, refresh > 6 h, data > 24 h, missing', () => {
+test('staleness: only failures count, a quiet day without new records does not', () => {
   assert.deepEqual(staleness({ lastRefresh: hAgo(5.9), lastData: hAgo(23), now }), { stale: false, reasons: [] });
+  assert.deepEqual(staleness({ lastRefresh: hAgo(1), lastData: hAgo(240), now }), { stale: false, reasons: [] });
   const r = staleness({ lastRefresh: hAgo(7), lastData: hAgo(1), now });
   assert.equal(r.stale, true);
   assert.match(r.reasons[0], /refresh finished 7 h ago/);
-  const d = staleness({ lastRefresh: hAgo(1), lastData: hAgo(72), now });
-  assert.equal(d.reasons.length, 1);
-  assert.match(d.reasons[0], /Data last changed 3 days ago/);
   const m = staleness({ lastRefresh: null, lastData: undefined, now });
   assert.equal(m.reasons.length, 2);
   assert.match(m.reasons.join(' '), /No successful data refresh.*updated\.json is missing/);
+});
+
+test('staleness: a source that stopped answering is a failure even when the update runs pass', () => {
+  const ok = { lastRefresh: hAgo(0.1), lastData: hAgo(1), now };
+  assert.equal(staleness({ ...ok, lastTas: hAgo(5), lastWr: hAgo(5) }).stale, false);
+  assert.match(staleness({ ...ok, lastTas: hAgo(8) }).reasons.join(), /TMTAS Exchange last answered 8 h ago/);
+  assert.match(staleness({ ...ok, lastWr: hAgo(9) }).reasons.join(), /Trackmania\.io last answered 9 h ago/);
+  assert.equal(staleness({ ...ok, lastTas: null, lastWr: null }).stale, false, 'unknown (no saved state) is no alarm');
+});
+
+test('sourceTimes reads the run state of both jobs; missing files are unknown', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'stale-src-'));
+  const tas = join(dir, 'tmtas_state.json'), wr = join(dir, 'wr_checked.json');
+  assert.deepEqual(await sourceTimes({ tas, wr }), { lastTas: null, lastWr: null });
+  await writeFile(tas, JSON.stringify({ lastCheck: 1700000000 }));
+  await writeFile(wr, JSON.stringify({ a: 1700000001000, b: 1700000002000, c: 0 }));
+  assert.deepEqual(await sourceTimes({ tas, wr }), { lastTas: '2023-11-14T22:13:20.000Z', lastWr: '2023-11-14T22:13:22.000Z' });
 });
 
 test('refreshCandidates keeps finished non-push runs (failed ones too: a late deploy failure can follow a good data job), newest first; dataJobDone reads the data job', () => {

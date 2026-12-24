@@ -37,9 +37,10 @@ test('gsheet_sync keeps previous tags and videos when a column is missing', () =
     // "Video link" renamed: reading it anyway would drop every video
     'maps.csv': toCsv([['#', 'Cut', 'Rating', 'Video', 'Video title'], ['1', 'Uber', 'Good', 'https://youtu.be/x', '']]),
   });
-  const r = node(dir, [join(ROOT, 'scripts/gsheet_sync.mjs')], { MOCK_FETCH: JSON.stringify({ 'gid=0': join(dir, 'maps.csv') }) });
+  const r = node(dir, [join(ROOT, 'scripts/gsheet_sync.mjs')], { MOCK_FETCH: JSON.stringify({ 'gid=0': join(dir, 'maps.csv'), 'hook.example': join(dir, 'data/tas.json') }), DISCORD_ALERT_WEBHOOK: 'https://hook.example/alert' });
   assert.equal(r.status, 0);
   assert.match(r.stderr, /missing column\(s\) Maps: Video link/);
+  assert.ok(json(dir, '.state/guard_alerts.json')['sheet-read'], 'someone is told: the sheet stays unread until it is fixed');
   assert.deepEqual(json(dir, 'data/videos.json'), prevVid);
   assert.deepEqual(json(dir, 'data/classify.json'), prevCls);
 });
@@ -74,6 +75,17 @@ test('update.mjs full sweep keeps a map\'s runs when TMTAS sends an empty list',
   const r = update(dir);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /map #1 came back with 0 of 1 runs/);
+  assert.deepEqual(json(dir, 'data/tas.json').u1.map((x) => x.id), [12]);
+});
+
+test('update.mjs: a full sweep TMTAS does not answer is not counted as done', () => {
+  const dir = updateWorkspace({ u1: [run(12, 8055)] }, {});
+  const r = update(dir, { MOCK_FETCH: '{}' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /TMTAS is not answering/);
+  const st = json(dir, '.state/tmtas_state.json');
+  assert.equal(st.lastCheck, 0);
+  assert.equal(st.lastFull, 0, 'the next run tries the sweep again');
   assert.deepEqual(json(dir, 'data/tas.json').u1.map((x) => x.id), [12]);
 });
 

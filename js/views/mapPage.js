@@ -37,6 +37,7 @@ async function fetchRuns(m) {
 export function showMapPage(id) {
   const m = mapById(id);
   if (!m) return false;
+  document.title = `KR${m.ed} #${m.id} · Kacky Reloaded TAS`;
   refreshLive(m, id);
   return true;
 }

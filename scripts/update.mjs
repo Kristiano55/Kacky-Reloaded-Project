@@ -121,7 +121,7 @@ if (mode.tas) {
   indexTracks();
 
   const now = Math.floor(Date.now() / 1000);
-  let cursorOk = true; // false if the incremental /replays request failed: keep lastCheck so nothing is skipped
+  let cursorOk = true; // false if TMTAS didn't answer (/replays, or the full sweep): keep lastCheck so nothing is skipped
   // `videos`: one full sweep the first time this runs with video links, so every run gets its link right away
   const full = isFullSweep(tstate, now, process.argv.includes('--full-tas'));
   if (full) {
@@ -129,10 +129,12 @@ if (mode.tas) {
     if (!tstate.tracksByUid || maps.some((m) => tas[m.uid] && !trackOf[m.id] && now - (tstate.tracksTried || 0) > 7 * 86400)) {
       await refreshTracks(); tstate.tracksTried = now; indexTracks();
     }
-    for (let i = 0; i < maps.length; i += 8) { await Promise.all(maps.slice(i, i + 8).map(fetchMapTas)); await sleep(150); }
-    tstate.lastFull = now;
-    tstate.videos = 1;
-    console.log('TAS: full sweep');
+    for (let i = 0; i < maps.length && cursorOk; i += 8) {
+      cursorOk = (await Promise.all(maps.slice(i, i + 8).map(fetchMapTas))).some(Boolean); // 8 failures in a row: it's down
+      await sleep(150);
+    }
+    if (cursorOk) { tstate.lastFull = now; tstate.videos = 1; console.log('TAS: full sweep'); }
+    else console.warn('TAS: TMTAS is not answering, stopped the full sweep; the next run tries again');
   } else {
     requests++;
     // TMTAS `date` is the run's own date, which uploaders often backdate; runs we already have are skipped by id

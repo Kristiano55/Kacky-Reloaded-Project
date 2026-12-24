@@ -6,6 +6,7 @@
 import { state, $ } from './store.js';
 import { safeDecode } from './format.js';
 
+const HOME_TITLE = document.title; // each open page sets its own, so tabs, history and bookmarks can be told apart
 const pages = { map: null, player: null };
 /** main.js registers the functions that draw a map page / profile. */
 export function registerPages({ map, player }) { pages.map = map; pages.player = player; }
@@ -86,6 +87,7 @@ window.addEventListener('popstate', () => {
 
 /** Hook for the dialog's `close` event (✕, Esc, backdrop, or navigation). */
 export function onPageClosed() {
+  document.title = HOME_TITLE;
   if (closingByNav) { closingByNav = false; depth = 0; pushed = 0; return; }
   const n = pushed; depth = 0; pushed = 0;
   if (n > 0) { ignorePop = true; history.go(-n); } // URL is tidied in the popstate handler

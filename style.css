@@ -60,7 +60,7 @@ input:focus,select:focus{border-color:var(--acc)}
 .meter-row .meter{flex:1}
 .meter-pct{font:500 12px var(--mono);color:var(--mut);min-width:4.5ch;text-align:right;font-variant-numeric:tabular-nums}
 .meter{height:6px;background:#1a1f2c;border-radius:3px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--c);border-radius:3px}
+.meter i{display:block;height:100%;background:var(--c,var(--acc));border-radius:3px}
 
 /* grid */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px;padding-bottom:40px}
@@ -131,7 +131,7 @@ td.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
 /* tags */
 .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
-.m-sec .tags{margin:0 0 12px}
+.m-sec .tags{margin:0 0 12px} .m-sec .cmp+.tags{margin-top:12px}
 .tag{font:500 11px var(--mono);padding:2px 6px;border-radius:4px;border:1px solid}
 .cut-normal{color:#5bb8ff;border-color:#1d4466;background:#0e1d2c}
 .cut-uber{color:#c08bff;border-color:#45286b;background:#1b1029}
@@ -287,7 +287,7 @@ button.pg{font:inherit;color:inherit;text-align:left;width:100%}
 .mm-total b{font:700 34px var(--disp);font-style:italic;color:var(--acc)}
 .mm-eds{display:grid;gap:6px;margin-top:14px}
 .mm-ed{display:grid;grid-template-columns:44px 1fr 56px;gap:12px;align-items:center;padding:8px 12px}
-.mm-ed b{font:700 14px var(--disp);color:var(--c)} .mm-ed .meter i{background:var(--c)}
+.mm-ed b{font:700 14px var(--disp);color:var(--c)} .mm-ed .meter i{background:var(--c,var(--acc))}
 .mm-ed>span{text-align:right;font-size:12px}
 .mm-links{margin:0;padding-left:18px;display:grid;gap:8px}
 .mm-cats{flex-wrap:wrap;margin-bottom:10px;width:fit-content;max-width:100%}
@@ -299,7 +299,7 @@ button.pg{font:inherit;color:inherit;text-align:left;width:100%}
 @keyframes live-in{from{opacity:0;transform:translate(-50%,8px)}}
 main{min-height:100vh} /* footer stays below the fold while maps load: no layout shift */
 .foot a{text-decoration:underline} /* links in text need more than colour */
-p.muted a{text-decoration:underline} /* links inside a sentence need more than colour (WCAG 1.4.1) */
+p.muted a,.vmeta a:not(.plink){text-decoration:underline} /* links inside a sentence need more than colour (WCAG 1.4.1) */
 
 /* download countdown (js/countdown.js): a small Trackmania start-light box in the middle of the map page */
 .cd{position:absolute;left:50%;top:50%;z-index:10;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;padding:14px 22px 10px;background:#0b0d13;border:1px solid var(--line2);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.6);cursor:pointer;transition:opacity .3s}

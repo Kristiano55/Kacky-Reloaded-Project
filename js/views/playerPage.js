@@ -74,6 +74,7 @@ export function pickEdition(ed) {
 export function showPlayerPage(asked) {
   const dlg = $('#modal'), body = $('#m-body');
   const name = canonicalName(store.maps, asked, store.videos);
+  document.title = `${name ?? 'Player not found'} · Kacky Reloaded TAS`;
   const show = (html) => {
     keepFocus(body, () => { body.innerHTML = html; }, '[data-action="close"]');
     dlg.classList.toggle('wide', name != null);
