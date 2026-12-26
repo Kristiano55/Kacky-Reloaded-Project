@@ -228,16 +228,6 @@ button.edbar:hover{background:#151925}
 .tl-head h2{margin:0;font:700 22px var(--disp);font-style:italic;letter-spacing:.02em}
 .tl-count{font:500 14px var(--mono);color:var(--mut);font-variant-numeric:tabular-nums}
 .tl-count b{font:700 28px var(--disp);font-style:italic;color:var(--acc)}
-.tl-main{display:grid;grid-template-columns:256px 1fr;gap:24px}
-.tl-now{display:grid;min-height:120px;background:var(--card);border-radius:14px}
-.tl-new{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;padding:16px;overflow:hidden;text-align:left;color:var(--tx);font:inherit;cursor:pointer;background:var(--card) center/cover;border:1px solid var(--line);border-radius:14px;transition:border-color .15s}
-.tl-new:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,8,12,.1),rgba(7,8,12,.88) 72%)}
-.tl-new:hover{border-color:var(--c)}
-.tl-new>span{position:relative}
-.tl-id{font:700 40px/1 var(--disp);font-style:italic}
-.tl-id small{font-size:15px;font-style:normal;color:var(--c)}
-.tl-by{margin-top:8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-t{font:500 14px var(--mono);color:var(--acc2);font-variant-numeric:tabular-nums}
 .tl-wall{display:grid;gap:8px}
 .tl-row{display:grid;grid-template-columns:32px 1fr 20px;gap:12px;align-items:center}
 .tl-row b{font:700 14px var(--disp);color:var(--c)}
@@ -262,7 +252,7 @@ button.edbar:hover{background:#151925}
 .tl-months{position:relative;height:16px;margin-top:4px;font:500 11px/16px var(--mono);color:var(--dim)}
 .tl-months span{position:absolute}
 .tl-date{font:500 14px/44px var(--mono);min-width:12ch;text-align:right;font-variant-numeric:tabular-nums}
-@media (max-width:900px){.tl-main{grid-template-columns:1fr;gap:16px}.tl-tiles{grid-template-columns:repeat(25,1fr)}.tl-tiles a{height:8px}.tl-id{font-size:30px}}
+@media (max-width:900px){.tl-tiles{grid-template-columns:repeat(25,1fr)}.tl-tiles a{height:8px}}
 @media (max-width:560px){.tl-bar{flex-wrap:wrap}.tl-scrub{flex:1 1 calc(100% - 60px)}.tl-date{line-height:1.5;margin-left:auto}}
 
 /* phones */
