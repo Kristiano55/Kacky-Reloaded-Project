@@ -6,7 +6,7 @@ import { tags, icon, keepFocus } from '../html.js';
 import { zipLabel, zipBusy } from '../download.js';
 
 /** Small 640×180 WebP made by the data job when available; the 1024×1024 original otherwise. */
-const thumbUrl = (m) => (m.ts ? `thumbs/${m.id}.webp` : m.thumb);
+export const thumbUrl = (m) => (m.ts ? `thumbs/${m.id}.webp` : m.thumb);
 
 function card(m) {
   const badge = m.gap < 0 ? '<span class="badge beat">TAS &lt; WR</span>' : m.best ? '<span class="badge tas">TAS</span>' : '<span class="badge">No TAS</span>';
