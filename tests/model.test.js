@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaps, filterMaps, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, credit, savedPct, savedSum, topBySaved, neighbours, suggestions } from '../js/model.js';
+import { buildMaps, filterMaps, firstTases, latestRuns, clipFor, allVideos, playerSummary, runnerBoard, credit, savedPct, savedSum, topBySaved, neighbours, suggestions } from '../js/model.js';
 import { videoLinks } from '../scripts/lib/tmtas.mjs';
 
 const raw = {
@@ -186,4 +186,10 @@ test('canonicalName finds a player whatever the capitals', async () => {
   assert.equal(canonicalName(list, 'clipper', [{ runner: 'Clipper' }]), 'Clipper');
   assert.equal(canonicalName(list, 'nobody'), null);
   assert.equal(canonicalName(list, ''), null);
+});
+
+test('firstTases lists each map once, by its first upload, with undated runs last', () => {
+  const ids = (dates) => firstTases(maps, dates).map((x) => [x.m.id, x.r.id, x.at]);
+  assert.deepEqual(ids({ 10: 100, 11: 200, 12: 300 }), [[1, 10, 100], [76, 11, 200]]);
+  assert.deepEqual(ids({ 11: 200 }), [[76, 11, 200], [1, 10, Infinity]]);
 });

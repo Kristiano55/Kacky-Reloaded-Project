@@ -97,6 +97,14 @@ export function latestRuns(maps, { ed = 0, dates = {}, videos = [], n = 5 } = {}
     .map((x) => ({ ...x, clip: clipFor(x.m, x.r, videos), date: dates[x.r.id] }));
 }
 
+/** Each map's first TAS, oldest upload first (a run without a date was only just found, so it counts as newest). */
+export function firstTases(maps, dates = {}) {
+  const at = (r) => dates[r.id] ?? Infinity;
+  const older = (a, b) => (at(a) === at(b) ? a.id - b.id : at(a) - at(b));
+  return maps.filter((m) => m.best).map((m) => ({ m, r: [...m.runs].sort(older)[0] }))
+    .sort((a, b) => older(a.r, b.r)).map((x) => ({ ...x, at: at(x.r) }));
+}
+
 /** Runner names of a run's `by` ("A, B" = a collab between A and B). */
 export const runnersOf = (by) => String(by ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 

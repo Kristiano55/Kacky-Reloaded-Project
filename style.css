@@ -222,6 +222,24 @@ button.edbar:hover{background:#151925}
 .noclip .big{font:600 34px var(--mono);color:var(--acc2)}
 @media (max-width:900px){.lt{grid-template-columns:1fr}}
 
+/* TAS timeline (js/views/timeline.js) */
+.tl{margin:32px 0 8px}
+.tl-bar{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.tl-bar input{flex:1;min-width:0;height:24px;padding:0;border:0;background:none;accent-color:var(--acc);cursor:pointer}
+.tl-date{font:500 14px var(--mono);min-width:12ch;text-align:right;font-variant-numeric:tabular-nums}
+.tl-wall{display:grid;gap:8px}
+.tl-row{display:grid;grid-template-columns:32px 1fr 24px;gap:12px;align-items:center}
+.tl-row b{font:700 14px var(--disp);color:var(--c)}
+.tl-n{font:500 12px var(--mono);color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.tl-tiles{display:grid;grid-template-columns:repeat(75,1fr);gap:2px}
+.tl-tiles a{height:20px;border-radius:2px;background:#1a1f2c}
+.tl-tiles a.on{background:var(--c)}
+.tl-tiles a:hover{outline:2px solid var(--tx)}
+.tl-wall.play a.on{animation:tl-in .4s ease-out}
+@keyframes tl-in{from{background:var(--tx);transform:scaleY(1.6)}}
+.tl .note{margin:16px 0 0}
+@media (max-width:900px){.tl-tiles{grid-template-columns:repeat(25,1fr)}.tl-tiles a{height:12px}}
+
 /* phones */
 @media (max-width:560px){
   h1{font-size:clamp(28px,10.5vw,60px)}

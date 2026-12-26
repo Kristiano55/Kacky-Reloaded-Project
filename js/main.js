@@ -18,6 +18,7 @@ import { renderGrid, renderHead } from './views/grid.js';
 import { downloadEdition } from './download.js';
 import { countdown, save } from './countdown.js';
 import { renderLatest, selectLatest } from './views/latest.js';
+import { renderTimeline, replayTimeline } from './views/timeline.js';
 import { renderStats } from './views/stats.js';
 import { renderVideos } from './views/videos.js';
 import { showMapPage, toggleInputs } from './views/mapPage.js';
@@ -50,11 +51,13 @@ export function render() {
   $('#grid').hidden = view !== 'maps';
   $('#gridHead').hidden = view !== 'maps';
   $('#latest').hidden = view !== 'maps';
+  $('#timeline').hidden = view !== 'maps';
   $('#progress').hidden = view !== 'maps'; // edition cards belong to the Maps view
   $('.tools').hidden = view !== 'maps';
   if (view === 'stats') { $('#empty').hidden = true; renderStats(); return; }
   if (view === 'videos') { $('#empty').hidden = true; renderVideos(); return; }
   renderLatest();
+  renderTimeline();
   renderGrid();
 }
 
@@ -80,6 +83,7 @@ const actions = {
   map: (el) => openMap(+el.dataset.id),
   inputs: (el) => toggleInputs(+el.dataset.id),
   play: (el) => playVideo(el),
+  replay: replayTimeline,
   latest: (el) => selectLatest(+el.dataset.id),
   edition: (el) => update({ ed: +el.dataset.ed, view: 'maps' }),
   copy: (el) => Promise.resolve().then(() => navigator.clipboard.writeText(el.dataset.text))
