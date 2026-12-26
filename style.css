@@ -73,7 +73,7 @@ input:focus,select:focus{border-color:var(--acc)}
 .card:hover{border-color:var(--c)}
 .card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
 .thumb{height:92px;background:#0d0f16 center/cover no-repeat;position:relative}
-.thumb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 72%,var(--card))}
+.thumb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 46%,var(--card))}
 .num{position:absolute;left:14px;bottom:4px;z-index:2;font:700 30px var(--disp);font-style:italic;letter-spacing:-.01em;text-shadow:0 1px 3px #000,0 2px 12px #000}
 .num small{font-size:13px;color:var(--c);margin-right:2px;font-style:normal;vertical-align:4px}
 .badge{position:absolute;right:8px;top:8px;z-index:2;font:500 11px var(--mono);padding:4px 8px;border-radius:6px;background:rgba(7,8,12,.75);border:1px solid var(--line2);color:var(--mut)}
@@ -95,7 +95,7 @@ dialog{border:1px solid var(--line2);background:var(--bg2);color:var(--tx);borde
 dialog::backdrop{background:rgba(0,0,0,.72)}
 .m-in{overflow:auto;max-height:90vh}
 .m-head{position:relative;height:190px;background:#0b0d13 center/cover}
-.m-head:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,var(--bg2))}
+.m-head:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 25%,var(--bg2))}
 .m-head .t{text-shadow:0 1px 3px #000,0 2px 12px #000;position:absolute;left:24px;bottom:16px;z-index:2}
 .m-head h2{margin:0;font:700 44px var(--disp);font-style:italic;line-height:1}
 .m-head h2 small{color:var(--c);font-size:18px;font-style:normal;margin-right:8px;vertical-align:8px}
