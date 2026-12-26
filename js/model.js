@@ -36,13 +36,24 @@ const byTasDate = (dates, dir) => (a, b) => {
   return dir * (at(a) === at(b) ? a.best.id - b.best.id : at(a) - at(b));
 };
 
+/** What the search looks in, lower-cased once per map. Runs can be replaced by the map page's live check, so the text belongs to one runs list. */
+const searchText = new WeakMap(); // map → { runs, names (with number and map name), people }
+function searchable(m) {
+  let s = searchText.get(m);
+  if (!s || s.runs !== m.runs) {
+    const people = [m.author, m.wr?.by, ...m.runs.map((r) => r.by)].join(' ').toLowerCase();
+    searchText.set(m, (s = { runs: m.runs, people, names: `${m.id} ${m.name} `.toLowerCase() + people }));
+  }
+  return s;
+}
+
 /** Apply the edition / search / filter / sort controls. `dates` (replay id -> upload time) is for the TAS date sorts. Returns a new array. */
 export function filterMaps(maps, { ed = 0, q = '', filter = 'all', sort = 'id', dates = {} } = {}) {
   q = String(q || '').trim().toLowerCase();
   let list = maps.filter((m) => !ed || m.ed === ed);
   // A numeric query ("12", "#12") matches that exact map id (names embed it), plus authors/runners containing it.
   const num = /^#?\d+$/.test(q) ? +q.replace('#', '') : null;
-  if (q) list = list.filter((m) => m.id === num || [...(num == null ? [m.id, m.name] : []), m.author, m.wr?.by, ...m.runs.map((r) => r.by)].join(' ').toLowerCase().includes(q));
+  if (q) list = list.filter((m) => m.id === num || searchable(m)[num == null ? 'names' : 'people'].includes(q));
   const keep = {
     tas: (m) => m.best,
     none: (m) => !m.best,

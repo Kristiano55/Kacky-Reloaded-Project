@@ -1,6 +1,6 @@
 // Deploy step: stamp asset URLs so browsers never mix old and new files, and keep them unchanged
 // when the files didn't change (data-only deploys don't re-download the app or reset the offline cache).
-//   index.html:  style.min.css?v=dev, js/app.min.js?v=dev, data/site.json?v=dev  ->  ?v=<hash of that file>
+//   index.html:  js/app.min.js?v=dev, data/site.json?v=dev  ->  ?v=<hash of that file>
 //   js/**/*.js:  import ... from './x.js'                                         ->  './x.js?v=<version>'
 //   sw.js:       const VERSION = 'dev';   ->  a hash of the app's code (a new cache only when the code changes)
 // Usage: node scripts/cache_bust.mjs <version>   (version: fallback stamp, e.g. the commit)

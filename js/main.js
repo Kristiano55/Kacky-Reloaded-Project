@@ -42,9 +42,12 @@ async function loadData() {
   return { maps, wr, tas, classify, videos, dates, updated: updated.at || null };
 }
 
+let newData = true; // the data changed since the timeline was last drawn
+let heroEd = null, latestEd = null; // the edition the hero numbers / Latest TASes show; null = draw again
+
 export function render() {
   markChips();
-  renderHeroStats();
+  if (heroEd !== state.ed) { renderHeroStats(); heroEd = state.ed; }
   const view = state.view;
   $('#statsView').hidden = view !== 'stats';
   $('#videosView').hidden = view !== 'videos';
@@ -56,10 +59,14 @@ export function render() {
   $('.tools').hidden = view !== 'maps';
   if (view === 'stats') { $('#empty').hidden = true; renderStats(); return; }
   if (view === 'videos') { $('#empty').hidden = true; renderVideos(); return; }
-  if (!state.ed) renderTimeline();
-  renderLatest();
+  // typing, filtering and sorting only change the grid
+  if (!state.ed && newData) { renderTimeline(); newData = false; }
+  if (latestEd !== state.ed) { renderLatest(); latestEd = state.ed; }
   renderGrid();
 }
+
+/** The data changed: draw everything again. */
+function redraw() { newData = true; heroEd = latestEd = null; renderHeader(); render(); }
 
 /** Change the view state, mirror it in the URL, re-render. */
 function update(changes, { scroll = false } = {}) {
@@ -176,10 +183,10 @@ async function init() {
   wireControls();
   render();
   routePage(true);
-  document.addEventListener('runs-updated', () => { renderHeader(); render(); });
+  document.addEventListener('runs-updated', redraw);
   // keep an open tab current: bundled build only (source runs have no data/version.json)
   if (document.querySelector('script[src*="app.min.js"]')) {
-    startLive((site) => { applyData(site); renderHeader(); render(); }, store.version);
+    startLive((site) => { applyData(site); redraw(); }, store.version);
   }
 }
 

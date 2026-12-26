@@ -5,7 +5,8 @@ import { $, store, edColor, REDUCED_MOTION } from '../store.js';
 import { pageInUrl } from '../router.js';
 
 const PLAY_MS = 4800; // under 5 s: anything longer that starts by itself needs a pause button (WCAG 2.2.2)
-const day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); // one formatter: making them is slow
+const day = (t) => DAY.format(t * 1000);
 
 let drawn = null; // what #timeline was built from: unchanged data keeps a running replay
 let frame = 0, started = false;
@@ -26,12 +27,22 @@ export function renderTimeline() {
   box.innerHTML = html;
   if (!html) return;
 
-  const tiles = list.map((x) => box.querySelector(`[data-id="${x.m.id}"]`));
-  const show = (n) => { // the first n TASes lit
-    tiles.forEach((el, i) => el.classList.toggle('on', i < n));
-    box.querySelectorAll('.tl-n').forEach((el) => { el.textContent = list.slice(0, n).filter((x) => x.m.ed === +el.dataset.ed).length; });
-    box.querySelector('.tl-count b').textContent = n;
-    box.querySelector('.tl-date').textContent = day(dated[Math.min(Math.max(n, 1), dated.length) - 1].at);
+  const tileOf = new Map([...box.querySelectorAll('.tl-tiles a')].map((el) => [+el.dataset.id, el]));
+  const rows = new Map([...box.querySelectorAll('.tl-n')].map((el) => [+el.dataset.ed, { el, n: 0 }]));
+  const count = box.querySelector('.tl-count b'), date = box.querySelector('.tl-date');
+  const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  rows.forEach((r) => text(r.el, '0'));
+  let lit = 0;
+  const show = (n) => { // the first n TASes lit (n only grows): touches just what changed since the last frame
+    const touched = new Set();
+    for (; lit < n; lit++) {
+      const { m } = list[lit], row = rows.get(m.ed);
+      tileOf.get(m.id).classList.add('on');
+      row.n++; touched.add(row);
+    }
+    touched.forEach((r) => text(r.el, String(r.n)));
+    text(count, String(n));
+    text(date, day(dated[Math.min(Math.max(n, 1), dated.length) - 1].at));
   };
   // not behind an open map page, nor for visitors who asked for less motion
   const { map, player } = pageInUrl();
@@ -44,7 +55,8 @@ export function renderTimeline() {
   const step = (now) => {
     t0 ??= now;
     const p = Math.min(1, (now - t0) / PLAY_MS);
-    show(Math.floor(p * list.length));
+    const n = Math.floor(p * list.length);
+    if (n > lit) show(n); // most frames light nothing new
     if (p < 1) frame = requestAnimationFrame(step);
   };
   frame = requestAnimationFrame(step);

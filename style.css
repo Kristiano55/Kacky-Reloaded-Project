@@ -1,5 +1,5 @@
 [hidden]{display:none!important}
-/* Self-hosted fonts (Latin subset, only the weights used). SIL Open Font License, see fonts/LICENSE-*.txt */
+/* Self-hosted fonts (Latin subset, only the weights used, without code ligatures and fraction glyphs). SIL Open Font License, see fonts/LICENSE-*.txt */
 @font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Chakra Petch';font-style:italic;font-weight:600 700;font-display:swap;src:url(fonts/chakra-petch-latin-700-italic.woff2) format('woff2')}
@@ -234,7 +234,7 @@ button.edbar:hover{background:#151925}
 .tl-count{font:500 14px var(--mono);color:var(--mut);font-variant-numeric:tabular-nums}
 .tl-count b{font:700 28px var(--disp);font-style:italic;color:var(--acc)}
 .tl-date{margin-right:8px}
-.tl-wall{display:grid;gap:8px}
+.tl-wall{display:grid;gap:8px;contain:layout style} /* its replay never makes the rest of the page lay out again */
 .tl-row{display:grid;grid-template-columns:32px 1fr 20px;gap:12px;align-items:center}
 .tl-row b{font:700 14px var(--disp);color:var(--c)}
 .tl-n{font:500 12px var(--mono);color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}

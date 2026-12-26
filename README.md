@@ -18,7 +18,7 @@ Google Sheet ───┘   scripts/gsheet_sync.mjs     └──► data/inputs
 
 The data job commits only when a record actually changes. Cloudflare Pages builds every push to main with `npm run pages`, which runs the syntax check, the tests and the data check first: if one fails, the last good site stays up. A new TAS makes two commits (times, then inputs); the first carries `[CF-Pages-Skip]` so only one build is used of the free plan's 500 a month.
 
-**What a visitor downloads:** `index.html`, one minified JS bundle, one minified stylesheet, one data file (`data/site.json`, preloaded) and self-hosted fonts, all from the same server. Card thumbnails are 640×180 WebP copies (`thumbs/`, made once per map by the data job) and load only as you scroll. The live TMTAS check on a map page is cached for 5 minutes.
+**What a visitor downloads:** `index.html` with the minified stylesheet inside, one minified JS bundle, one data file (`data/site.json`, preloaded) and self-hosted fonts, all from the same server. Card thumbnails are 640×180 WebP copies (`thumbs/`, made once per map by the data job) and load only as you scroll. The live TMTAS check on a map page is cached for 5 minutes.
 
 ## Project structure
 
@@ -40,6 +40,7 @@ The data job commits only when a record actually changes. Cloudflare Pages build
 | `scripts/build_pages.mjs` | Share pages `m/`, `p/` and the CSV feeds the sheet imports (deploy time, not committed) |
 | `scripts/bundle.mjs` | Deploy: builds `_site/` (esbuild bundle + minified CSS + only the files visitors need) |
 | `scripts/cache_bust.mjs` | Deploy: stamps every asset URL with the commit |
+| `scripts/hero.py` | By hand: the hero background strips (`thumbs/hero-*`), cut from `og/` |
 | `scripts/thumbs.py` | Data job: 640×180 WebP card thumbnails (Pillow), once per map |
 | `fonts/` | Self-hosted Chakra Petch, Inter, JetBrains Mono (Latin subset, SIL OFL) |
 | `scripts/lib/` | Pure script helpers (CSV, cache-busting), unit-tested |

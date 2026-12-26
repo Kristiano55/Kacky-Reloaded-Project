@@ -1,5 +1,5 @@
 // Deploy step: assemble _site/ with only what visitors need —
-//   one minified JS bundle (instead of 14 modules), minified CSS, fonts, thumbnails,
+//   one minified JS bundle (instead of 14 modules), minified CSS (inlined in index.html, so the first paint waits for one file), fonts, thumbnails,
 //   data/site.json + data/inputs + sheet feeds, the m/ p/ share pages + og/ preview images, sitemap.xml, icons/ + manifest, 404.html, and the service worker (sw.js).
 // Development keeps the readable sources (index.html → js/main.js); only _site/ is rewritten.
 // Run after scripts/build_pages.mjs. Usage: node scripts/bundle.mjs
@@ -18,11 +18,14 @@ await mkdir(`${OUT}/data`, { recursive: true });
 esbuild(['js/main.js', '--bundle', '--minify', '--format=esm', '--target=es2020', '--legal-comments=none', `--outfile=${OUT}/js/app.min.js`]);
 esbuild(['style.css', '--minify', `--outfile=${OUT}/style.min.css`]);
 
+const css = (await readFile(`${OUT}/style.min.css`, 'utf8')).trim();
+if (/<\/style/i.test(css)) throw new Error('bundle: the stylesheet cannot be inlined');
+await rm(`${OUT}/style.min.css`);
 const html = (await readFile('index.html', 'utf8'))
   .replace('src="js/main.js?v=dev"', 'src="js/app.min.js?v=dev"')
-  .replace('href="style.css?v=dev"', 'href="style.min.css?v=dev"')
+  .replace('<link rel="stylesheet" href="style.css?v=dev">', () => `<style>${css}</style>`)
   .replaceAll('%SITE_URL%', SITE_URL); // canonical, og:url/og:image, JSON-LD
-if (!html.includes('app.min.js') || !html.includes('style.min.css')) throw new Error('bundle: index.html references not found');
+if (!html.includes('app.min.js') || !html.includes('<style>')) throw new Error('bundle: index.html references not found');
 await writeFile(`${OUT}/index.html`, html);
 await writeFile(`${OUT}/.nojekyll`, '');
 await cp('sw.js', `${OUT}/sw.js`); // offline support; registered by the bundled page only
