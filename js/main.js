@@ -18,7 +18,7 @@ import { renderGrid, renderHead } from './views/grid.js';
 import { downloadEdition } from './download.js';
 import { countdown, save } from './countdown.js';
 import { renderLatest, selectLatest } from './views/latest.js';
-import { renderTimeline, toggleTimeline } from './views/timeline.js';
+import { renderTimeline } from './views/timeline.js';
 import { renderStats } from './views/stats.js';
 import { renderVideos } from './views/videos.js';
 import { showMapPage, toggleInputs } from './views/mapPage.js';
@@ -83,7 +83,6 @@ const actions = {
   map: (el) => openMap(+el.dataset.id),
   inputs: (el) => toggleInputs(+el.dataset.id),
   play: (el) => playVideo(el),
-  replay: toggleTimeline,
   latest: (el) => selectLatest(+el.dataset.id),
   edition: (el) => update({ ed: +el.dataset.ed, view: 'maps' }),
   copy: (el) => Promise.resolve().then(() => navigator.clipboard.writeText(el.dataset.text))

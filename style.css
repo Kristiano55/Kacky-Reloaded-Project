@@ -228,6 +228,7 @@ button.edbar:hover{background:#151925}
 .tl-head h2{margin:0;font:700 22px var(--disp);font-style:italic;letter-spacing:.02em}
 .tl-count{font:500 14px var(--mono);color:var(--mut);font-variant-numeric:tabular-nums}
 .tl-count b{font:700 28px var(--disp);font-style:italic;color:var(--acc)}
+.tl-date{margin-right:8px}
 .tl-wall{display:grid;gap:8px}
 .tl-row{display:grid;grid-template-columns:32px 1fr 20px;gap:12px;align-items:center}
 .tl-row b{font:700 14px var(--disp);color:var(--c)}
@@ -238,22 +239,8 @@ button.edbar:hover{background:#151925}
 .tl-tiles a:hover{outline:2px solid var(--tx)}
 .tl-wall.play a.on{animation:tl-in .4s ease-out}
 @keyframes tl-in{from{background:var(--tx);transform:scaleY(1.6)}}
-.tl-bar{display:flex;align-items:flex-start;gap:16px;margin-top:16px}
-.tl-play{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:var(--acc);color:#07080c;cursor:pointer}
-.tl-play:active{transform:scale(.97)}
-.tl-scrub{position:relative;flex:1;min-width:0}
-.tl-days{display:flex;align-items:flex-end;gap:1px;height:44px}
-.tl-days i{flex:1;min-width:0;background:var(--line2)}
-.tl-days i.on{background:var(--acc)}
-/* the range input lies over the day bars; its thumb is the playhead */
-.tl-scrub input{appearance:none;position:absolute;left:0;top:0;width:100%;height:44px;min-height:0;margin:0;padding:0;border:0;background:none;cursor:pointer}
-.tl-scrub input::-webkit-slider-thumb{appearance:none;width:2px;height:44px;background:var(--tx)}
-.tl-scrub input::-moz-range-thumb{width:2px;height:44px;border:0;border-radius:0;background:var(--tx)}
-.tl-months{position:relative;height:16px;margin-top:4px;font:500 11px/16px var(--mono);color:var(--dim)}
-.tl-months span{position:absolute}
-.tl-date{font:500 14px/44px var(--mono);min-width:12ch;text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:900px){.tl-tiles{grid-template-columns:repeat(25,1fr)}.tl-tiles a{height:8px}}
-@media (max-width:560px){.tl-bar{flex-wrap:wrap}.tl-scrub{flex:1 1 calc(100% - 60px)}.tl-date{line-height:1.5;margin-left:auto}}
+@media (max-width:560px){.tl-date{display:block;text-align:right;margin:0}}
 
 /* phones */
 @media (max-width:560px){
