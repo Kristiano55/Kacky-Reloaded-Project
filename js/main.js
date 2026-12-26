@@ -147,6 +147,10 @@ function wireControls() {
   $('#q').addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.target.value = ''; update({ q: '' }); }
   });
+  // the hero's images reach down behind the filter bar, which turns solid once it sticks to the top
+  const bar = $('.bar');
+  new ResizeObserver(() => $('.hero').style.setProperty('--bar', `${bar.offsetHeight}px`)).observe(bar);
+  new IntersectionObserver(([e]) => bar.classList.toggle('stuck', !e.isIntersecting)).observe($('.hero'));
   $('#modal').addEventListener('close', onPageClosed);
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') e.target.close(); });
 }
