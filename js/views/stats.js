@@ -44,7 +44,7 @@ export function renderStats() {
       : '<tr><td colspan="4" class="muted">No TAS faster than the WR yet.</td></tr>'}</table></div></div>`}
   </div>
   ${main ? categoryPanel() : ''}
-  <div class="panel"><h2>Runners · ${runners.length}</h2>${runners.length ? '' : '<p class="muted">No TAS runs in this edition yet.</p>'}<div class="tw" tabindex="0"><table><tr><th>#</th><th>Runner</th><th>TASes</th><th>Saved</th><th>Normal cuts</th><th>Ubers</th><th>Noseboosts</th><th>Avg score</th></tr>
+  <div class="panel"><h2>TAS'ers · ${runners.length}</h2>${runners.length ? '' : '<p class="muted">No TAS runs in this edition yet.</p>'}<div class="tw" tabindex="0"><table><tr><th>#</th><th>TAS'er</th><th>TASes</th><th>Saved</th><th>Normal cuts</th><th>Ubers</th><th>Noseboosts</th><th>Avg score</th></tr>
   ${runners.map((r, i) => `<tr><td class="mono muted">${i + 1}</td><td><b>${playerLink(r.n)}</b></td><td class="mono">${credit(r.count)}</td><td class="mono neg">${fmtGap(r.saved)}</td>
     ${CUTS.map((k) => `<td class="mono">${credit(r.cut(k))}</td>`).join('')}<td class="mono">${score(r.ms)}</td></tr>`).join('')}</table></div></div>`;
 }
@@ -90,7 +90,7 @@ function topPanel() {
   const chips = [[null, 'All'], ...CATEGORIES].map(([c, label]) =>
     `<button class="chip ${c === k ? 'on' : ''}" aria-pressed="${c === k}" data-action="top" data-cut="${c ?? '*'}">${label}</button>`).join('');
   return `<div class="panel"><h2>Top 10 by saved %</h2><div class="parts mm-cats" role="group" aria-label="Category">${chips}</div>
-  <div class="tw" tabindex="0"><table><tr><th>Map</th><th>Runner</th><th>TAS</th><th>WR</th><th>Saved</th></tr>
+  <div class="tw" tabindex="0"><table><tr><th>Map</th><th>TAS'er</th><th>TAS</th><th>WR</th><th>Saved</th></tr>
   ${list.length ? list.map((m) => `<tr class="click" data-action="map" data-id="${m.id}"><td>${mapLabel(m)}</td><td>${playerLink(m.best.by)}</td><td class="mono" style="color:var(--acc2)">${fmt(m.best.t)}</td><td class="mono">${fmt(m.wr.t)}</td><td class="mono neg">${(savedPct(m) * 100).toFixed(1)}%</td></tr>`).join('')
     : '<tr><td colspan="5" class="muted">No TASes in this category yet.</td></tr>'}</table></div></div>`;
 }

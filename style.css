@@ -26,12 +26,16 @@ a{color:var(--acc2);text-decoration:none} a:hover{text-decoration:underline}
 
 /* hero */
 .hero{padding:64px 0 40px;position:relative;overflow:hidden}
-.eyebrow{font:500 13px var(--mono);color:var(--mut);display:flex;align-items:center;gap:8px}
+.hero .wrap{position:relative}
+/* one map per edition behind the title, cut on the slant of the logo's slash and faded out above the stats */
+.hero-maps{position:absolute;inset:0 -48px auto;height:340px;display:flex;opacity:.4;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.hero-maps i{flex:1;margin:0 -39px;background:center/cover;clip-path:polygon(80px 0,100% 0,calc(100% - 80px) 100%,0 100%)}
+.eyebrow{font:500 13px var(--mono);color:var(--tx);display:flex;align-items:center;gap:8px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--acc)}
 h1{font:700 clamp(48px,9vw,120px)/.9 var(--disp);margin:20px 0 16px;letter-spacing:-.02em;font-style:italic;text-transform:uppercase}
 h1 em{font-style:italic;-webkit-text-stroke:2px var(--acc);color:transparent}
 h1 .slash{color:var(--acc);margin:0 .08em}
-.sub{color:var(--mut);max-width:560px;font-size:17px;margin:0 0 32px}
+.sub{color:var(--tx);max-width:560px;font-size:17px;margin:0 0 32px}
 .stats{display:flex;flex-wrap:wrap;gap:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 20px;min-width:152px}
 .stat b{display:block;font:600 26px var(--disp);font-variant-numeric:tabular-nums}
@@ -247,6 +251,8 @@ button.edbar:hover{background:#151925}
   h1{font-size:clamp(28px,10.5vw,60px)}
   h1 em{-webkit-text-stroke-width:1.5px}
   .hero{padding:36px 0 24px}
+  .hero-maps{height:220px;inset:0 -20px auto}
+  .hero-maps i{margin:0 -17px;clip-path:polygon(36px 0,100% 0,calc(100% - 36px) 100%,0 100%)}
   .stat{min-width:0;flex:1 1 calc(50% - 6px)}
   .bar{position:static}
   .eds,.parts{flex-wrap:wrap;max-width:100%}

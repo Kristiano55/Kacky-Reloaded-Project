@@ -27,7 +27,7 @@ export function runEmbed(map, run, runs, wr) {
   const rank = [...runs].sort((a, b) => a.t - b.t).findIndex((r) => r.id === run.id) + 1;
   const prev = runs.filter((r) => r.id !== run.id).reduce((b, r) => (b && b.t <= r.t ? b : r), null);
   const fields = [
-    { name: /,/.test(run.by || '') ? 'Runners' : 'Runner', value: escMd(run.by) || '?', inline: true },
+    { name: /,/.test(run.by || '') ? "TAS'ers" : "TAS'er", value: escMd(run.by) || '?', inline: true },
     { name: 'Time', value: fmt(run.t), inline: true },
     { name: 'Gap to WR', value: wr?.t != null ? fmtGap(run.t - wr.t) : '—', inline: true },
   ];

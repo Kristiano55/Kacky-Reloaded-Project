@@ -93,7 +93,7 @@ Site extras: open tabs refresh themselves (checked every 5 min) when new data de
 
 - **Maps tab:** WR / TAS columns import themselves from this site (`data/sheet_core.csv`, `data/sheet_extra.csv`, generated at deploy). People fill in **Cut**, **Rating**, **Video link** and **Video title**.
 - **Compilations tab:** videos not tied to one map.
-- **Main tab:** progress, per-edition time saved, cut counts, ratings and a runner leaderboard.
+- **Main tab:** progress, per-edition time saved, cut counts, ratings and a TAS'er leaderboard.
 - Every 10 min the tas job reads those columns (`scripts/gsheet_sync.mjs`, CSV export, no credentials) into `data/classify.json` and `data/videos.json`.
 - A tag or video remembers which TAS it was added for. When a faster TAS replaces that run, it turns red in the sheet and the site stops showing it as current.
 
