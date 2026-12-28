@@ -120,6 +120,14 @@
   "outdated": false
  },
  {
+  "map": 46,
+  "url": "https://streamable.com/ld9i05",
+  "title": "Kacky Reloaded #46 8.865 (-1.100 WR)",
+  "runner": "Kristiano",
+  "forTas": 8.865,
+  "outdated": false
+ },
+ {
   "map": 47,
   "url": "https://discord.com/channels/861945271285973012/1536795769741385749/1574588390828019782",
   "title": "KR #47 (Razzer, Discord upload)",
@@ -253,6 +261,14 @@
   "title": "[TAS] Kacky Reloaded #149 in 6.954 (-9.416 WR ; -0.438 TAS)",
   "runner": "Mumu_Didi",
   "forTas": 6.954,
+  "outdated": false
+ },
+ {
+  "map": 152,
+  "url": "https://youtu.be/2vZdi8LAKyE",
+  "title": "[TAS] Kacky Reloaded #152 | 0:08.530 (-12.008 WR)",
+  "runner": "Noio",
+  "forTas": 8.53,
   "outdated": false
  },
  {
@@ -637,6 +653,14 @@
   "title": "",
   "runner": "NewcastleBagel93",
   "forTas": 11.161,
+  "outdated": false
+ },
+ {
+  "map": 450,
+  "url": "https://youtu.be/eJmNBUyu29I",
+  "title": "[TAS] Kacky Reloaded #450 - 17.398 (-39.717 WR, -7.223 TAS)",
+  "runner": "Nebula_TM",
+  "forTas": 17.398,
   "outdated": false
  },
  {
