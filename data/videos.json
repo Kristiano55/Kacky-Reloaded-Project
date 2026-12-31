@@ -504,6 +504,14 @@
   "outdated": false
  },
  {
+  "map": 308,
+  "url": "https://medal.tv/games/trackmania/clips/1C4U0yA7fPCGk58rKpn",
+  "title": "kr 308 [-9.414 prev. TAS]",
+  "runner": "Magubv",
+  "forTas": 22.277,
+  "outdated": false
+ },
+ {
   "map": 316,
   "url": "https://youtu.be/oXWGQcCq7UA",
   "title": "[TAS] Kacky Reloaded #316 - 9.961 (-5.767 WR)",
@@ -741,6 +749,14 @@
   "title": "Kacky Reloaded 474 (-4.020 TAS)",
   "runner": "Kristiano",
   "forTas": 12.782,
+  "outdated": false
+ },
+ {
+  "map": 476,
+  "url": "https://youtu.be/28mlHORn6yY",
+  "title": "Kacky Reloaded 476 VS NOSEBOOST (-8.592) [TAS]",
+  "runner": "Razzer",
+  "forTas": 11.855,
   "outdated": false
  },
  {
