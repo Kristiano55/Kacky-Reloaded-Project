@@ -88,12 +88,20 @@
   "outdated": false
  },
  {
+  "map": 21,
+  "url": "https://youtu.be/dXKs1ZzBKQE",
+  "title": "TAS | Kacky Reloaded #21 (6.955)",
+  "runner": "Nanachi97",
+  "forTas": 6.955,
+  "outdated": false
+ },
+ {
   "map": 22,
-  "url": "https://medal.tv/games/trackmania/clips/o6VZ8SDtmNS12OaCj?invite=cr-MSxiSHEsNDQxMTA4NTAw",
-  "title": "",
-  "runner": "NewcastleBagel93",
-  "forTas": 8.136,
-  "outdated": true
+  "url": "https://youtu.be/KChO7kCtEws",
+  "title": "TAS | Kacky Reloaded #22 (07.493)",
+  "runner": "Nanachi97",
+  "forTas": 7.493,
+  "outdated": false
  },
  {
   "map": 24,
@@ -505,11 +513,11 @@
  },
  {
   "map": 308,
-  "url": "https://medal.tv/games/trackmania/clips/1C4U0yA7fPCGk58rKpn",
-  "title": "kr 308 [-9.414 prev. TAS]",
-  "runner": "Magubv",
-  "forTas": 22.277,
-  "outdated": true
+  "url": "https://youtu.be/212-O5Qh4sA",
+  "title": "[TAS] Kacky Reloaded #308 in 3.989 (-36.461 WR ; -18.288 TAS)",
+  "runner": "Mumu_Didi",
+  "forTas": 3.989,
+  "outdated": false
  },
  {
   "map": 316,
@@ -653,6 +661,14 @@
   "title": "",
   "runner": "Mumu_Didi, lasyopp",
   "forTas": 5.67,
+  "outdated": false
+ },
+ {
+  "map": 429,
+  "url": "https://youtu.be/UI_yRjds3R8",
+  "title": "TAS | Kacky Reloaded #429 (8.536)",
+  "runner": "Nanachi97",
+  "forTas": 8.536,
   "outdated": false
  },
  {
